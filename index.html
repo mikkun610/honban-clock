@@ -43,7 +43,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 /* 時計 */
 #v-clock{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:8px 14px 12px}
 .facearea{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.dial{height:100%;max-width:100%;aspect-ratio:1;display:block}
+.dial{height:100%;max-width:100%;aspect-ratio:1;display:block;transform:translateZ(0);will-change:transform}
+.facearea{overflow:hidden;transform:translateZ(0)}
 .big{flex:none;text-align:center;font:700 clamp(40px,12vw,64px)/1 "BIZ UDGothic",monospace;margin:6px 0 8px;letter-spacing:-.02em;white-space:nowrap}
 #v-clock.dig .facearea{display:none}
 #v-clock:not(.dig) .big{display:none}
@@ -510,6 +511,7 @@ function drawDial(){
   g+='<line id="sh" x1="100" y1="118" x2="100" y2="1" stroke="var(--a)" stroke-width="1.1"/>';
   g+='<circle cx="100" cy="100" r="4" fill="var(--a)"/>';
   $('dial').innerHTML=g;
+  {const d=$('dial');d.style.display='none';void d.getBoundingClientRect();d.style.display=''}
   const v=$('v-clock');v.classList.toggle('nop',!on);v.classList.toggle('dig',S.face==='dig');
   $('bar').innerHTML=B.map((x,i)=>`<i style="width:${(x.b-x.a)/T*100}%;background:${color(x,i)}"></i>`).join('')+'<i class="cur" id="cur"></i>';
   lastI=-2;
