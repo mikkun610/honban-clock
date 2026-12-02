@@ -103,7 +103,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .drow .btn{flex:1}
 /* シート・トースト */
 .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px max(4vw,16px) calc(16px + env(safe-area-inset-bottom));z-index:22;transform:translateY(105%);transition:transform .22s ease;max-width:560px;margin:0 auto}
-.sheet.on{transform:none}body.sheet-open .scrim{opacity:1;pointer-events:auto}
+.sheet{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain}
+.sheet.on{transform:none}
+.now .lim b.over{color:var(--red)}body.sheet-open .scrim{opacity:1;pointer-events:auto}
 .sheet .dh{margin:12px 0 6px}
 .mini{flex:none;align-self:center;margin-top:6px;font:inherit;font-size:13px;color:var(--mut);background:none;border:0;min-height:32px;padding:0 12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .sheet h3{margin:0 0 10px;font-size:16px}
@@ -255,6 +257,13 @@ details[open]>summary::before{transform:rotate(45deg)}
 </div>
 <div class="sheet" id="optSheet" role="dialog" aria-label="詳細設定">
   <h3>詳細設定</h3>
+  <p class="dh">大問の進み方</p>
+  <div class="seg" style="margin:0" role="group" aria-label="大問の進み方"><button data-lm="time">本番の時刻どおり</button><button data-lm="lap">区切りボタンで進む</button></div>
+  <div id="carryBox"><p class="dh">目標の時間を超えたら</p>
+  <div class="seg" style="margin:0" role="group" aria-label="超えたとき"><button data-cr="sched">次の大問から削る</button><button data-cr="fixed">次も毎回まるごと</button></div></div>
+  <p class="fn" id="lmNote" style="margin-top:6px"></p>
+  <button class="di" id="tg-r" role="switch" style="padding-left:0">残り時間を表示<span class="sw"></span></button>
+  <p class="fn" style="margin-top:0">オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
   <p class="dh">大問から始める</p>
   <div class="tags" id="fromSecs"></div>
   <p class="dh">時刻から始める</p>
@@ -299,7 +308,7 @@ const MEI=[
 ];
 const SETS={kyote:{name:'共テ',days:{1:'1日目 1/16(土)',2:'2日目 1/17(日)'}},meidai:{name:'名大',days:{1:'2/25(木)',2:'2/26(金)'}}};
 const KEY='kyote-clock-r9-v2';
-let S={tab:'subj',s2:'plan',face:'ana',pon:true,notif:true,set:'kyote',csets:[],sel:null,sels:{},setup:{on:{},areas:{},first:{}},custom:[],plans:{},runs:{},recs:[]};
+let S={tab:'subj',s2:'plan',face:'ana',pon:true,notif:true,lapMode:'time',carry:'sched',showRem:true,set:'kyote',csets:[],sel:null,sels:{},setup:{on:{},areas:{},first:{}},custom:[],plans:{},runs:{},recs:[]};
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
 S.setup=Object.assign({on:{},areas:{},first:{}},S.setup||{});
 if(!S.runs||typeof S.runs!=='object')S.runs={};
@@ -324,7 +333,7 @@ let toastT=0;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add(
 
 /* ---------- 保存（端末＋クラウド） ---------- */
 let cloud=null,cloudLast='',cloudT=0;const pending=new Set();
-const CK=['setup','custom','plans','face','pon','notif','csets','set','sels'];
+const CK=['setup','custom','plans','face','pon','notif','csets','set','sels','lapMode','carry','showRem'];
 const cloudPart=()=>JSON.stringify(Object.fromEntries(CK.map(k=>[k,S[k]])));
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function save(){
@@ -489,16 +498,32 @@ function drawDial(){
 }
 
 /* ---------- ループ・通知 ---------- */
-let lastI=-2,ft=0,lastRun=null,ac=null,wI=null,wId=null;
+let lastOver=false,lastI=-2,ft=0,lastRun=null,ac=null,wI=null,wId=null;
 function ping(end){
   try{navigator.vibrate&&navigator.vibrate(end?[300,120,300,120,300]:[200,100,200])}catch(e){}
   try{if(!ac)return;const n=end?3:2;for(let k=0;k<n;k++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+k*.22;o.frequency.value=880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.18)}}catch(e){}
 }
 function audioOn(){try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}if(ac&&ac.state==='suspended')ac.resume()}catch(e){}}
+/* 区切りボタンで進むときの今の大問（目標の残りはマイナスにもなる） */
+function lapState(id,r,e){
+  const secs=plan(id).secs,laps=(r&&r.laps)||[],k=laps.length;
+  if(k>=secs.length)return null;
+  const from=(r&&r.from)||0,first=k===((r&&r.skip)||0);
+  const prev=first?Math.max(from,k?laps[k-1]:0):laps[k-1];
+  let cum=0;for(let j=0;j<=k;j++)cum+=(+secs[j].m||0)*60000;
+  const end=S.carry==='fixed'&&!(first&&from)?prev+(+secs[k].m||0)*60000:cum;
+  return{k,n:secs[k].n,rem:(end-e)/1000,end,next:secs[k+1]};
+}
+let wK=null,wOver=false;
 function watch(){
   const id=runningId();if(!id){wId=null;return}
   const I=info(id),T=I.min*60000,r=runOf(id),e=elapsedOf(r),em=Math.min(e,T)/60000,B=bounds(id),i=e>=T?B.length:B.findIndex(x=>em<x.b);
-  if(wId===id&&wI!==i&&S.notif!==false)ping(e>=T);wId=id;wI=i;
+  if(S.lapMode==='lap'){
+    const L=e>=T?null:lapState(id,r,e),key=L?L.k:-1,over=!!(L&&L.rem<0);
+    if(wId===id&&S.notif!==false){if(e>=T&&wI!=='end')ping(true);else if(wK===key&&over&&!wOver)ping(false)}
+    wK=key;wOver=over;wI=e>=T?'end':-1;
+  }else{if(wId===id&&wI!==i&&S.notif!==false)ping(e>=T);wI=i}
+  wId=id;
   if(e>=T){r.acc=T;r.t0=null;save();unlock();if(S.tab==='clock'){ctl();drawHead()}}
 }
 function tick(){
@@ -514,13 +539,23 @@ function tick(){
   document.querySelectorAll('#dial g[data-i]').forEach(g=>g.style.opacity=+g.dataset.i<i?.3:1);
   let dl='';
   if(r&&r.laps&&r.laps.length>(r.skip||0)){const k=r.laps.length-1,ps=plan(id).secs;let cum=0;for(let j=0;j<=k&&j<ps.length;j++)cum+=+ps[j].m||0;const d=r.laps[k]/1000-cum*60;dl=`予定より <b>${d>=0?'+':''}${mmss(d)}</b>　`}
+  const SR=S.showRem!==false;if(!SR)dl='';
   if(e>=T){$('now').innerHTML=`<span class="nm">試験終了</span><span class="lim">${hm(st+I.min)}</span>`;$('next').innerHTML=dl}
+  else if(S.lapMode==='lap'){
+    const L=lapState(id,r,e);
+    if(L){const over=L.rem<0;
+      $('now').innerHTML=`<span class="nm">${esc(L.n)}</span><span class="lim">${SR?(S.carry==='fixed'?'残り':hm(st+L.end/60000)+'まで')+`<b class="${over?'over':''}">${mmss(L.rem)}</b>`:`<b class="${over?'over':''}">〜${hm(st+L.end/60000)}</b>`}</span>`;
+      $('next').innerHTML=dl+esc(L.next?`次 ${L.next.n}（${+L.next.m||0}分）`:'次 なし');
+      if(over&&!lastOver&&lastRun===id){const n=$('now');n.classList.add('flash');clearTimeout(ft);ft=setTimeout(()=>n.classList.remove('flash'),1500)}
+      lastOver=over;
+    }else{$('now').innerHTML=`<span class="nm">全部の大問おわり</span><span class="lim">${SR?`終了まで<b>${mmss((T-e)/1000)}</b>`:`<b>〜${hm(st+I.min)}</b>`}</span>`;$('next').innerHTML=dl}
+  }
   else{
     const x=B[i],nx=B[i+1];
-    $('now').innerHTML=`<span class="nm">${esc(x.n)}</span><span class="lim">${hm(st+x.b)}まで<b>${mmss((x.b-em)*60)}</b></span>`;
+    $('now').innerHTML=`<span class="nm">${esc(x.n)}</span><span class="lim">${SR?`${hm(st+x.b)}まで<b>${mmss((x.b-em)*60)}</b>`:`<b>〜${hm(st+x.b)}</b>`}</span>`;
     $('next').innerHTML=dl+esc(nx?`次 ${nx.n} 〜${hm(st+nx.b)}`:`次 終了 ${hm(st+I.min)}`);
   }
-  if(lastI>=0&&i!==lastI&&lastRun===id){const n=$('now');n.classList.add('flash');clearTimeout(ft);ft=setTimeout(()=>n.classList.remove('flash'),1500)}
+  if(S.lapMode!=='lap'&&lastI>=0&&i!==lastI&&lastRun===id){const n=$('now');n.classList.add('flash');clearTimeout(ft);ft=setTimeout(()=>n.classList.remove('flash'),1500)}
   lastRun=r&&r.t0?id:null;lastI=i;
 }
 function ctl(){
@@ -693,7 +728,7 @@ function drawRec(){
     if(pk.length)h+=`<h2>大問別の得点率</h2>`+hbars(pk.map(n=>({l:n,w:pm[n].s/pm[n].m*100,v:f1(pm[n].s/pm[n].m*100)+'%'})));
     const tm={};L.forEach(r=>(r.times||[]).forEach(t=>{if(t.sec==null)return;const o=tm[t.n]||(tm[t.n]={s:0,k:0,p:+t.plan||0});o.s+=+t.sec;o.k++}));
     const tk=Object.keys(tm);
-    if(tk.length){const mx=Math.max(...tk.map(n=>Math.max(tm[n].s/tm[n].k,tm[n].p*60)))||1;h+=`<h2>大問別の時間（平均）</h2>`+hbars(tk.map(n=>({l:n,w:tm[n].s/tm[n].k/mx*100,w2:tm[n].p*60/mx*100,v:mmss(tm[n].s/tm[n].k)})),`<p class="leg"><i style="background:var(--s1);margin-left:0"></i>実際<i style="background:var(--s2)"></i>予定</p>`)}
+    if(tk.length){const mx=Math.max(...tk.map(n=>Math.max(tm[n].s/tm[n].k,tm[n].p*60)))||1;h+=`<h2>大問別の時間（目標との差の平均）</h2>`+hbars(tk.map(n=>({l:n,w:tm[n].s/tm[n].k/mx*100,w2:tm[n].p*60/mx*100,v:dif(tm[n].s/tm[n].k,tm[n].p)})),`<p class="leg"><i style="background:var(--s1);margin-left:0"></i>実際<i style="background:var(--s2)"></i>予定</p>`)}
     const allSc=all.filter(hasScore),cs=[...new Set(allSc.map(r=>r.cat||'（なし）'))];
     if(cs.length>1&&!catF){const vv=c=>{const a=allSc.filter(r=>(r.cat||'（なし）')===c).map(r=>(+r.score)/(+r.max||100)*100);return a.reduce((x,y)=>x+y,0)/a.length};h+=`<h2>カテゴリ別の平均得点率</h2>`+hbars(cs.map(c=>({l:c,w:vv(c),v:f1(vv(c))+'%'})))}
     if(sc.length>=3){const bins=Array(10).fill(0);v.forEach(x=>{bins[Math.min(9,Math.floor((x/M*100)/10))]++});const mb=Math.max(...bins)||1,f0=bins.findIndex(c=>c>0);h+=`<h2>点数の分布（得点率10%ごと）</h2>`+hbars(bins.map((c,i)=>({l:`${i*10}〜${i===9?100:i*10+9}%`,w:c/mb*100,v:c+'回'})).filter((x,i)=>i>=f0))}
@@ -716,6 +751,7 @@ function newRec(id,times){
   return{id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sub:id,subName:I.name,date:today(),name:autoName(id),cat:'',score:null,max,parts,times,stamps:[],total:null,memo:'',ts:Date.now(),isNew:true};
 }
 function storeRec(r){delete r.isNew;const out=clean(r);const i=S.recs.findIndex(x=>x.id===out.id);if(i>=0)S.recs[i]=out;else S.recs.push(out);save();putRec(out)}
+const dif=(sec,plan)=>sec==null||sec===''?'':(sec-plan*60>=0?'+':'')+mmss(sec-plan*60);
 function drawEditor(){
   const r=ed,cats=allCats();
   if(!r.times||!r.times.length)r.times=plan(r.sub).secs.map(x=>({n:x.n,plan:+x.m||0,sec:null}));
@@ -725,13 +761,14 @@ function drawEditor(){
   <div class="row2"><label class="f">日付<input type="date" id="fd" value="${esc(r.date)}"></label><label class="f">カテゴリ<input id="fc" list="catl" value="${esc(r.cat)}" placeholder="なし"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label></div>
   <div class="row2"><label class="f">点数<input id="fs" type="number" inputmode="decimal" value="${hasScore(r)?esc(r.score):''}"></label><label class="f">満点<input id="fm" type="number" inputmode="decimal" value="${esc(r.max)}"></label></div>
   <details ${anyPart?'open':''}><summary>大問別の点</summary><table><tbody>${(r.parts||[]).map((p,i)=>`<tr><td class="mid">${esc(p.n)}</td><td><input class="num" data-ps="${i}" type="number" inputmode="decimal" value="${p.s!=null?esc(p.s):''}" aria-label="${esc(p.n)}の点"></td><td class="mid">${p.max!=null?'/ '+esc(p.max):''}</td></tr>`).join('')}</tbody></table></details>
-  <details><summary>大問別の時間（分）</summary><table><thead><tr><th>大問</th><th>予定</th><th>実際</th></tr></thead><tbody>${r.times.map((t,i)=>`<tr><td class="mid">${esc(t.n)}</td><td class="mid">${esc(t.plan)}分</td><td><input class="num" data-ts="${i}" type="number" inputmode="decimal" step="0.1" value="${t.sec!=null?(t.sec/60).toFixed(1):''}" aria-label="${esc(t.n)}の実際の分"></td></tr>`).join('')}</tbody></table></details>
+  <details><summary>大問別の時間（分）</summary><table><thead><tr><th>大問</th><th>目標</th><th>実際</th><th>差</th></tr></thead><tbody>${r.times.map((t,i)=>`<tr><td class="mid">${esc(t.n)}</td><td class="mid">${esc(t.plan)}分</td><td><input class="num" data-ts="${i}" type="number" inputmode="decimal" step="0.1" value="${t.sec!=null?(t.sec/60).toFixed(1):''}" aria-label="${esc(t.n)}の実際の分"></td><td class="mid" id="td-${i}">${dif(t.sec,t.plan)}</td></tr>`).join('')}</tbody></table></details>
   ${(r.stamps||[]).length?`<details><summary>タイムスタンプ（${r.stamps.length}）</summary><table><tbody>${r.stamps.map((t,i)=>`<tr><td class="mid">${hms(t.at)}<br><small>${mmss(t.sec)}</small></td><td><input data-sn="${i}" value="${esc(t.note)}" placeholder="メモ"></td><td><button class="del" data-sd="${i}" aria-label="削除">×</button></td></tr>`).join('')}</tbody></table></details>`:''}
   <details ${r.memo?'open':''}><summary>メモ</summary><textarea id="fx">${esc(r.memo)}</textarea></details>
   <div class="ctl" style="margin-top:0"><button class="btn main" id="fsave">保存</button><button class="btn" id="fcancel">戻る</button>${r.isNew?'':'<button class="btn" id="fdel">削除</button>'}</div></div>`;
   $('v-rec').innerHTML=h;$('main').scrollTop=0;
   const q=s=>$('v-rec').querySelectorAll(s);
   const sumParts=()=>{let s=0,k=0;q('[data-ps]').forEach(x=>{if(x.value!==''){s+=+x.value;k++}});return k?s:null};
+  q('[data-ts]').forEach(x=>x.oninput=()=>{const t=r.times[+x.dataset.ts];$('td-'+x.dataset.ts).textContent=x.value!==''?dif(Math.round(+x.value*60),t.plan):''});
   q('[data-ps]').forEach(x=>x.oninput=()=>{const s=sumParts();$('fs').placeholder=s!=null?String(s):''});
   const sync=()=>{
     r.date=$('fd').value||today();r.cat=$('fc').value.trim();r.name=$('fn').value.trim()||autoName(r.sub);
@@ -777,13 +814,23 @@ function setPos(ms){
   toast(`${hm(info(id).st+ms/60000)} から。スタートで始まる`);
 }
 const tIn=m=>p2(Math.floor(m/60)%24)+':'+p2(Math.round(m)%60);
+function drawLm(){
+  document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lm===(S.lapMode||'time')));
+  document.querySelectorAll('[data-cr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cr===(S.carry||'sched')));
+  $('carryBox').hidden=S.lapMode!=='lap';$('tg-r').setAttribute('aria-checked',S.showRem!==false);
+  $('lmNote').textContent=S.lapMode!=='lap'?'今の大問と残り時間は、本番の時刻と配分で自動に進む。':S.carry==='fixed'?'区切りを押すまで今の大問のまま。どの大問も配分の時間まるごとから始まって、超えた分・余った分はそのまま後ろにずれる。':'区切りを押すまで今の大問のまま。目標の時刻を過ぎるとマイナス表示。超えた分だけ次の大問の残りが減って、予定の時刻は動かない。';
+}
 function openOpt(){
+  drawLm();
   const id=S.sel,I=info(id),r=runOf(id),cur=Math.floor(elapsedOf(r)/60000);let c=0;
   $('fromSecs').innerHTML=plan(id).secs.map(x=>{const a=c;c+=+x.m||0;return a<I.min?`<button class="tag" data-from="${a}">${esc(x.n)}　${hm(I.st+a)}</button>`:''}).join('');
   $('ftime').min=tIn(I.st);$('ftime').max=tIn(I.st+I.min-1);$('ftime').value=tIn(I.st+cur);$('fmin').max=I.min-1;$('fmin').value=cur;
   $('optSheet').classList.add('on');document.body.classList.add('sheet-open');
 }
 $('opt').onclick=openOpt;
+document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{S.lapMode=b.dataset.lm;save();drawLm();lastI=-2;lastOver=false;tick()});
+$('tg-r').onclick=()=>{S.showRem=S.showRem===false;save();drawLm();tick()};
+document.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{S.carry=b.dataset.cr;save();drawLm();lastOver=false;tick()});
 $('fromSecs').addEventListener('click',e=>{const b=e.target.closest('[data-from]');if(b)setPos(+b.dataset.from*60000)});
 $('ftime').oninput=()=>{const I=info(S.sel);if($('ftime').value)$('fmin').value=Math.max(0,toMin($('ftime').value)-I.st)};
 $('fmin').oninput=()=>{const I=info(S.sel),v=parseInt($('fmin').value,10);if(Number.isFinite(v))$('ftime').value=tIn(I.st+Math.max(0,v))};
