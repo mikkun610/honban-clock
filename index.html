@@ -106,6 +106,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sheet{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain}
 .sheet.on{transform:none}
 .now .lim b.over{color:var(--red)}
+.info{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin-left:8px;padding:0;border-radius:50%;border:1.5px solid var(--mut);background:none;color:var(--mut);font:700 12px/1 Georgia,serif;cursor:pointer;vertical-align:middle;flex:none}
+.info::after{content:"";position:absolute;inset:-12px}
+.info[aria-expanded=true]{border-color:var(--a);color:var(--a)}
+.irow{display:flex;align-items:center;gap:6px}.irow .di{flex:1}
 #lap.due{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 0 0 rgba(227,18,27,.55);animation:due 1.6s ease-out infinite}
 #lap.due small{color:rgba(255,255,255,.85)}
 @keyframes due{0%{box-shadow:0 0 0 0 rgba(227,18,27,.5)}70%{box-shadow:0 0 0 10px rgba(227,18,27,0)}100%{box-shadow:0 0 0 0 rgba(227,18,27,0)}}
@@ -235,7 +239,8 @@ details[open]>summary::before{transform:rotate(45deg)}
       <div class="seg" style="margin:0 0 6px" role="group" aria-label="時計の種類"><button data-face="ana">アナログ</button><button data-face="dig">デジタル</button></div>
       <button class="di" id="tg-p" role="switch">配分を表示<span class="sw"></span></button>
       <button class="di" id="tg-n" role="switch">区切りで通知<span class="sw"></span></button>
-      <p class="fn" id="saveNote"></p>
+      <p class="dh" style="margin:18px 0 0">保存について<button class="info" data-info="saveNote" aria-label="説明" aria-expanded="false">i</button></p>
+      <p class="fn" id="saveNote" hidden></p>
     </section>
     <section id="v-subj" class="pad" hidden></section>
   </main>
@@ -261,13 +266,13 @@ details[open]>summary::before{transform:rotate(45deg)}
 </div>
 <div class="sheet" id="optSheet" role="dialog" aria-label="詳細設定">
   <h3>詳細設定</h3>
-  <p class="dh">大問の進み方</p>
+  <p class="dh">大問の進み方<button class="info" data-info="lmNote" aria-label="大問の進み方の説明" aria-expanded="false">i</button></p>
   <div class="seg" style="margin:0" role="group" aria-label="大問の進み方"><button data-lm="time">本番の時刻どおり</button><button data-lm="lap">区切りボタンで進む</button></div>
   <div id="carryBox"><p class="dh">目標の時間を超えたら</p>
   <div class="seg" style="margin:0" role="group" aria-label="超えたとき"><button data-cr="sched">終了固定</button><button data-cr="fixed">時間固定</button></div></div>
-  <p class="fn" id="lmNote" style="margin-top:6px"></p>
-  <button class="di" id="tg-r" role="switch" style="padding-left:0">残り時間を表示<span class="sw"></span></button>
-  <p class="fn" style="margin-top:0">オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
+  <p class="fn" id="lmNote" style="margin-top:6px" hidden></p>
+  <div class="irow"><button class="di" id="tg-r" role="switch" style="padding-left:0">残り時間を表示<span class="sw"></span></button><button class="info" data-info="remNote" aria-label="残り時間の説明" aria-expanded="false">i</button></div>
+  <p class="fn" id="remNote" style="margin-top:0" hidden>オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
   <p class="dh">大問から始める</p>
   <div class="tags" id="fromSecs"></div>
   <p class="dh">時刻から始める</p>
@@ -622,8 +627,9 @@ function drawList(){
     const L=A.filter(i=>i.day===d);if(!L.length)continue;
     h+=`<h2>${d===3?'自作':esc(dayLabel(L[0]))}</h2><div class="list">`+L.map(I=>`<div class="card"><h3>${esc(I.name)}</h3><p class="tm">${hm(I.st)}–${hm(I.st+I.min)}（${I.min}分）</p><ol>${bounds(I.id).map(x=>`<li><span>${esc(x.n)}</span><b>〜${hm(I.st+x.b)}</b></li>`).join('')}</ol></div>`).join('')+'</div>';
   }
-  if(S.set==='kyote')h+='<p class="fn">令和9年度の時間割：1日目 地歴公民（2科目9:30–11:40／1科目10:40–11:40）、国語13:00–14:30、英語R 15:20–16:40。2日目 理科（地歴公民と同じ）、数学①13:00–14:10、数学②15:00–16:10、情報Ⅰ17:00–18:00。最初の配分は2026年本試験の大問別配点の比率（国語は20・20・10・20・20分）。</p>';
-  if(S.set==='meidai')h+='<p class="fn">令和9年度 名大前期・情報学部 自然情報学科：2/25 外国語10:00–11:45、理科13:45–15:00（物理か化学の1科目）、2/26 数学10:00–12:30。英語と化学の配分は大問ごとの分量から決めた目安、物理と数学は大問数でほぼ均等。</p>';
+  const ln=S.set==='kyote'||S.set==='meidai';if(ln)h+='<p class="dh" style="margin:18px 0 0">時間割と配分について<button class="info" data-info="listNote" aria-label="説明" aria-expanded="false">i</button></p>';
+  if(S.set==='kyote')h+='<p class="fn" id="listNote" hidden>令和9年度の時間割：1日目 地歴公民（2科目9:30–11:40／1科目10:40–11:40）、国語13:00–14:30、英語R 15:20–16:40。2日目 理科（地歴公民と同じ）、数学①13:00–14:10、数学②15:00–16:10、情報Ⅰ17:00–18:00。最初の配分は2026年本試験の大問別配点の比率（国語は20・20・10・20・20分）。</p>';
+  if(S.set==='meidai')h+='<p class="fn" id="listNote" hidden>令和9年度 名大前期・情報学部 自然情報学科：2/25 外国語10:00–11:45、理科13:45–15:00（物理か化学の1科目）、2/26 数学10:00–12:30。英語と化学の配分は大問ごとの分量から決めた目安、物理と数学は大問数でほぼ均等。</p>';
   $('p-list').innerHTML=h;
 }
 
@@ -660,7 +666,7 @@ function drawSetup(){
     Object.entries(GRP).filter(([,G])=>G.day===d).forEach(([g,G])=>{
       const items=CAT.filter(c=>c.g===g),on=items.filter(c=>S.setup.on[c.id]);
       const tm=G.max>1?(on.length===2?'2科目 9:30–11:40':'1科目 10:40–11:40'):(hm(items[0].start)+'–'+hm(items[0].start+items[0].min));
-      h+=`<fieldset><legend>${G.label}<small>${G.max>1?'最大2科目・':''}${tm}</small></legend>`;
+      h+=`<fieldset><legend>${G.label}<small>${G.max>1?'最大2科目・':''}${tm}</small>${G.note?`<button class="info" data-info="gn-${g}" aria-label="説明" aria-expanded="false">i</button>`:''}</legend>`;
       items.forEach(c=>{
         const ck=!!S.setup.on[c.id],dis=!ck&&on.length>=G.max&&G.max>1;
         h+=`<label class="opt${dis?' dis':''}"><input type="checkbox" data-on="${c.id}" ${ck?'checked':''} ${dis?'disabled':''}><span>${c.name}</span></label>`;
@@ -673,7 +679,7 @@ function drawSetup(){
         const f=on.some(c=>c.id===S.setup.first[g])?S.setup.first[g]:on[0].id;
         h+='<div class="sub"><p>先に解く方（9:30〜）</p>'+on.map(c=>`<label class="opt"><input type="radio" name="f-${g}" data-first="${g}:${c.id}" ${c.id===f?'checked':''}><span>${c.short}</span></label>`).join('')+'</div>';
       }
-      if(G.note)h+=`<p class="fn">${G.note}</p>`;
+      if(G.note)h+=`<p class="fn" id="gn-${g}" hidden>${G.note}</p>`;
       h+='</fieldset>';
     });
   }
@@ -836,6 +842,7 @@ function openOpt(){
   $('optSheet').classList.add('on');document.body.classList.add('sheet-open');
 }
 $('opt').onclick=openOpt;
+document.addEventListener('click',e=>{const b=e.target.closest('.info');if(!b)return;e.preventDefault();e.stopPropagation();const p=$(b.dataset.info);if(!p)return;p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden)},true);
 document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{S.lapMode=b.dataset.lm;save();drawLm();lastI=-2;lastOver=false;ctl();tick()});
 $('tg-r').onclick=()=>{S.showRem=S.showRem===false;save();drawLm();tick()};
 document.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{S.carry=b.dataset.cr;save();drawLm();lastOver=false;tick()});
