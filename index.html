@@ -123,7 +123,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:100%}
 textarea{padding:8px 10px;min-height:72px;resize:vertical}
 label.f{font-size:13px;color:var(--mut);display:grid;gap:3px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;height:44px;display:flex;align-items:center;text-align:left}
+input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font:inherit;font-size:13px;min-height:36px;padding:0 12px;border-radius:18px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .tag[aria-pressed=true]{border-color:var(--a);background:var(--a2)}
@@ -269,7 +271,7 @@ details[open]>summary::before{transform:rotate(45deg)}
   <p class="dh">表示</p>
   <div class="seg" style="margin:0" role="group" aria-label="時計の種類"><button data-face="ana">アナログ</button><button data-face="dig">デジタル</button></div>
   <button class="di" data-tg="pon" role="switch" style="padding-left:0">配分を表示<span class="sw"></span></button>
-  <div class="irow"><button class="di" id="tg-r" role="switch" style="padding-left:0">残り時間を表示<span class="sw"></span></button><button class="info" data-info="remNote" aria-label="残り時間の説明" aria-expanded="false">i</button></div>
+  <div class="di" id="tg-r" role="switch" tabindex="0" style="padding-left:0;cursor:pointer"><span>残り時間を表示<button class="info" data-info="remNote" aria-label="残り時間の説明" aria-expanded="false">i</button></span><span class="sw"></span></div>
   <p class="fn" id="remNote" style="margin-top:0" hidden>オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
   <button class="di" data-tg="notif" role="switch" style="padding-left:0">区切りで通知<span class="sw"></span></button>
   <p class="dh">大問の進み方<button class="info" data-info="lmNote" aria-label="大問の進み方の説明" aria-expanded="false">i</button></p>
@@ -857,6 +859,7 @@ $('opt').onclick=openOpt;
 document.addEventListener('click',e=>{const b=e.target.closest('.info');if(!b)return;e.preventDefault();e.stopPropagation();const p=$(b.dataset.info);if(!p)return;p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden)},true);
 document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{S.lapMode=b.dataset.lm;save();drawLm();lastI=-2;lastOver=false;ctl();tick()});
 $('tg-r').onclick=()=>{S.showRem=S.showRem===false;save();drawLm();tick()};
+$('tg-r').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('tg-r').onclick()}};
 document.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{S.carry=b.dataset.cr;save();drawLm();lastOver=false;tick()});
 $('fromSecs').addEventListener('click',e=>{const b=e.target.closest('[data-from]');if(b)setPos(+b.dataset.from*60000)});
 $('ftime').oninput=()=>{const I=info(S.sel);if($('ftime').value)$('fmin').value=Math.max(0,toMin($('ftime').value)-I.st)};
