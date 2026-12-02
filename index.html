@@ -105,7 +105,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px max(4vw,16px) calc(16px + env(safe-area-inset-bottom));z-index:22;transform:translateY(105%);transition:transform .22s ease;max-width:560px;margin:0 auto}
 .sheet{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain}
 .sheet.on{transform:none}
-.now .lim b.over{color:var(--red)}body.sheet-open .scrim{opacity:1;pointer-events:auto}
+.now .lim b.over{color:var(--red)}
+#lap.due{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 0 0 rgba(227,18,27,.55);animation:due 1.6s ease-out infinite}
+#lap.due small{color:rgba(255,255,255,.85)}
+@keyframes due{0%{box-shadow:0 0 0 0 rgba(227,18,27,.5)}70%{box-shadow:0 0 0 10px rgba(227,18,27,0)}100%{box-shadow:0 0 0 0 rgba(227,18,27,0)}}
+@media(prefers-reduced-motion:reduce){#lap.due{animation:none}}body.sheet-open .scrim{opacity:1;pointer-events:auto}
 .sheet .dh{margin:12px 0 6px}
 .mini{flex:none;align-self:center;margin-top:6px;font:inherit;font-size:13px;color:var(--mut);background:none;border:0;min-height:32px;padding:0 12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .sheet h3{margin:0 0 10px;font-size:16px}
@@ -556,6 +560,9 @@ function tick(){
     $('next').innerHTML=dl+esc(nx?`次 ${nx.n} 〜${hm(st+nx.b)}`:`次 終了 ${hm(st+I.min)}`);
   }
   if(S.lapMode!=='lap'&&lastI>=0&&i!==lastI&&lastRun===id){const n=$('now');n.classList.add('flash');clearTimeout(ft);ft=setTimeout(()=>n.classList.remove('flash'),1500)}
+  const lb=$('lap');let due=false;
+  if(r&&r.t0&&!lb.hidden){if(S.lapMode==='lap'){const L=lapState(id,r,e);due=!!(L&&L.rem<0)}else{const ps=plan(id).secs,k=(r.laps||[]).length;let cum=0;for(let j=0;j<=k&&j<ps.length;j++)cum+=+ps[j].m||0;due=k<ps.length&&e>cum*60000}}
+  lb.classList.toggle('due',due);
   lastRun=r&&r.t0?id:null;lastI=i;
 }
 function ctl(){
