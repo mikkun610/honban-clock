@@ -535,6 +535,9 @@ function lapState(id,r,e){
   return{k,n:secs[k].n,rem:(end-e)/1000,end,next:secs[k+1]};
 }
 let wK=null,wOver=false;
+function endReal(r,t){const z=r.real&&r.real[r.real.length-1];if(z&&!z.e)z.e=t}
+const fReal=ms=>{const d=new Date(ms);return(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+p2(d.getMinutes())};
+const realText=rs=>(rs||[]).filter(z=>z.s).map(z=>{const a=fReal(z.s);if(!z.e)return a+'〜';const b=fReal(z.e);return a+'–'+(b.split(' ')[0]===a.split(' ')[0]?b.split(' ')[1]:b)}).join('、');
 function watch(){
   const id=runningId();if(!id){wId=null;return}
   const I=info(id),T=I.min*60000,r=runOf(id),e=elapsedOf(r),em=Math.min(e,T)/60000,B=bounds(id),i=e>=T?B.length:B.findIndex(x=>em<x.b);
@@ -544,7 +547,7 @@ function watch(){
     wK=key;wOver=over;wI=e>=T?'end':-1;
   }else{if(wId===id&&wI!==i&&S.notif!==false)ping(e>=T);wI=i}
   wId=id;
-  if(e>=T){r.acc=T;r.t0=null;save();unlock();if(S.tab==='clock'){ctl();drawHead()}}
+  if(e>=T){endReal(r,r.t0+(T-r.acc));r.acc=T;r.t0=null;save();unlock();if(S.tab==='clock'){ctl();drawHead()}}
 }
 function tick(){
   if(S.tab!=='clock'||!S.sel)return;
@@ -782,6 +785,7 @@ function drawEditor(){
   const anyPart=(r.parts||[]).some(p=>p.s!=null&&p.s!=='');
   let h=`<div class="form">
   <label class="f">名前<input id="fn" value="${esc(r.name)}"></label>
+  ${(r.real||[]).length?`<p class="fn" style="margin:0">計測した時刻：${esc(realText(r.real))}</p>`:''}
   <div class="row2"><label class="f">日付<input type="date" id="fd" value="${esc(r.date)}"></label><label class="f">カテゴリ<input id="fc" list="catl" value="${esc(r.cat)}" placeholder="なし"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label></div>
   <div class="row2"><label class="f">点数<input id="fs" type="number" inputmode="decimal" value="${hasScore(r)?esc(r.score):''}"></label><label class="f">満点<input id="fm" type="number" inputmode="decimal" value="${esc(r.max)}"></label></div>
   <details ${anyPart?'open':''}><summary>大問別の点</summary><table><tbody>${(r.parts||[]).map((p,i)=>`<tr><td class="mid">${esc(p.n)}</td><td><input class="num" data-ps="${i}" type="number" inputmode="decimal" value="${p.s!=null?esc(p.s):''}" aria-label="${esc(p.n)}の点"></td><td class="mid">${p.max!=null?'/ '+esc(p.max):''}</td></tr>`).join('')}</tbody></table></details>
@@ -804,7 +808,7 @@ function drawEditor(){
   };
   q('[data-sd]').forEach(b=>b.onclick=()=>{sync();r.stamps.splice(+b.dataset.sd,1);drawEditor()});
   $('fcancel').onclick=()=>{ed=null;drawRec()};
-  if($('fresume')){const go=()=>{const z=r.resume;S.runs[r.sub]={acc:z.acc,t0:null,laps:[...(z.laps||[])],stamps:[...(z.stamps||[])],skip:z.skip||0,from:z.from||0,recId:r.id};const I=info(r.sub);S.set=I.set;S.sel=r.sub;S.sels[S.set]=r.sub;ed=null;save();setTab('clock');toast('続きから。再開で始まる')};
+  if($('fresume')){const go=()=>{const z=r.resume;S.runs[r.sub]={acc:z.acc,t0:null,laps:[...(z.laps||[])],stamps:[...(z.stamps||[])],skip:z.skip||0,from:z.from||0,recId:r.id,real:clean(z.real||r.real||[])};const I=info(r.sub);S.set=I.set;S.sel=r.sub;S.sels[S.set]=r.sub;ed=null;save();setTab('clock');toast('続きから。再開で始まる')};
     const cur=runOf(r.sub);if(runningId()&&runningId()!==r.sub)$('fresume').onclick=()=>toast('ほかの科目を計測中');else if(cur&&(cur.acc>0||cur.t0)&&cur.recId!==r.id)arm($('fresume'),'もう一度押すと、今の途中の計測を置き換える',go);else $('fresume').onclick=go}
   if($('fdel'))arm($('fdel'),'もう一度押すと削除',()=>{S.recs=S.recs.filter(x=>x.id!==r.id);delRec(r.id);save();ed=null;drawRec();toast('削除した')});
   $('fsave').onclick=()=>{sync();storeRec(r);ed=null;drawRec();toast('保存した')};
@@ -825,7 +829,8 @@ function openSheet(){
   const old=(base&&base.stamps)||[];
   sh.stamps=(r.stamps||[]).map((ms,i)=>({sec:Math.round(ms/1000),at:info(id).st*60+Math.round(ms/1000),note:(old[i]&&old[i].note)||''}));
   const done=e>=T||(S.lapMode==='lap'&&(r.laps||[]).length>=ps.length);
-  sh.partial=!done;sh.resume=done?null:{acc:e,laps:r.laps||[],skip:r.skip||0,from:r.from||0,stamps:r.stamps||[]};
+  sh.partial=!done;sh.real=clean(r.real||[]);if(!base&&sh.real.length){const d=new Date(sh.real[0].s);sh.date=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+  sh.resume=done?null:{acc:e,laps:r.laps||[],skip:r.skip||0,from:r.from||0,stamps:r.stamps||[],real:sh.real};
   shCat=sh.cat||'';$('shName').value=sh.name;$('shTitle').textContent=`${base?'記録を更新':'記録する'}（${mmss(sh.total)}${done?'':'・途中'}）`;
   const cats=allCats();
   $('shCats').innerHTML=cats.length?'<div class="tags" role="group" aria-label="カテゴリ">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="${c===shCat}">${esc(c)}</button>`).join('')+'</div>':'';
@@ -884,9 +889,10 @@ $('tg-n').onclick=()=>{S.notif=S.notif===false;if(S.notif){audioOn();ping(false)
 $('go').onclick=()=>{
   audioOn();
   const id=S.sel,T=info(id).min*60000;let r=runOf(id);
-  if(!r||r.acc>=T)r=S.runs[id]={acc:0,t0:Date.now(),laps:[],stamps:[]};
-  else if(r.t0){r.acc+=Date.now()-r.t0;r.t0=null}
-  else{r.t0=Date.now();delete r.fresh}
+  const now=Date.now();
+  if(!r||r.acc>=T)r=S.runs[id]={acc:0,t0:now,laps:[],stamps:[],real:[{s:now}]};
+  else if(r.t0){r.acc+=now-r.t0;r.t0=null;endReal(r,now)}
+  else{r.t0=now;delete r.fresh;(r.real=r.real||[]).push({s:now})}
   save();runningId()?lock():unlock();ctl();tick();drawHead();
 };
 $('lap').onclick=()=>{const r=runOf(S.sel);if(!r||!r.t0)return;(r.laps=r.laps||[]).push(elapsedOf(r));save();ctl();tick()};
