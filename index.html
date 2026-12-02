@@ -905,7 +905,11 @@ $('m1').onclick=()=>{nudge(-1);toast('−1分')};$('p1').onclick=()=>{nudge(1);t
 fixSel();if(S.set==='kyote'&&!active().length)subjEdit=true;setTab(S.sel?S.tab:'subj');
 if(runningId())lock();
 setInterval(()=>{watch();tick()},250);
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol==='https:'){
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded&&!ed&&!document.body.classList.contains('sheet-open')){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register('service-worker.js').then(g=>g.update()).catch(()=>{});
+}
 }
 </script>
 </body>
