@@ -266,13 +266,17 @@ details[open]>summary::before{transform:rotate(45deg)}
 </div>
 <div class="sheet" id="optSheet" role="dialog" aria-label="詳細設定">
   <h3>詳細設定</h3>
+  <p class="dh">表示</p>
+  <div class="seg" style="margin:0" role="group" aria-label="時計の種類"><button data-face="ana">アナログ</button><button data-face="dig">デジタル</button></div>
+  <button class="di" data-tg="pon" role="switch" style="padding-left:0">配分を表示<span class="sw"></span></button>
+  <div class="irow"><button class="di" id="tg-r" role="switch" style="padding-left:0">残り時間を表示<span class="sw"></span></button><button class="info" data-info="remNote" aria-label="残り時間の説明" aria-expanded="false">i</button></div>
+  <p class="fn" id="remNote" style="margin-top:0" hidden>オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
+  <button class="di" data-tg="notif" role="switch" style="padding-left:0">区切りで通知<span class="sw"></span></button>
   <p class="dh">大問の進み方<button class="info" data-info="lmNote" aria-label="大問の進み方の説明" aria-expanded="false">i</button></p>
   <div class="seg" style="margin:0" role="group" aria-label="大問の進み方"><button data-lm="time">本番の時刻どおり</button><button data-lm="lap">区切りボタンで進む</button></div>
   <div id="carryBox"><p class="dh">目標の時間を超えたら</p>
   <div class="seg" style="margin:0" role="group" aria-label="超えたとき"><button data-cr="sched">終了固定</button><button data-cr="fixed">時間固定</button></div></div>
   <p class="fn" id="lmNote" style="margin-top:6px" hidden></p>
-  <div class="irow"><button class="di" id="tg-r" role="switch" style="padding-left:0">残り時間を表示<span class="sw"></span></button><button class="info" data-info="remNote" aria-label="残り時間の説明" aria-expanded="false">i</button></div>
-  <p class="fn" id="remNote" style="margin-top:0" hidden>オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
   <p class="dh">大問から始める</p>
   <div class="tags" id="fromSecs"></div>
   <p class="dh">時刻から始める</p>
@@ -470,6 +474,7 @@ function setS2(s){
 function drawSet(){
   document.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===S.face));
   $('tg-p').setAttribute('aria-checked',S.pon!==false);$('tg-n').setAttribute('aria-checked',S.notif!==false);
+  document.querySelectorAll('[data-tg]').forEach(b=>b.setAttribute('aria-checked',S[b.dataset.tg]!==false));
   $('saveNote').textContent=cloud?'記録と設定はアカウントに保存（他の人には見えない）。':'この端末のブラウザに保存中。';
 }
 
@@ -842,7 +847,7 @@ function drawLm(){
   $('lmNote').textContent=S.lapMode!=='lap'?'今の大問は本番の時刻と配分で自動に進む。区切りボタンは出ない（記録は全体の時間だけ）。':S.carry==='fixed'?'時間固定：区切りを押すまで今の大問のまま。どの大問も配分の時間まるごとから始まり、超えた分・余った分は後ろにずれる。':'終了固定：区切りを押すまで今の大問のまま。予定の終わりの時刻は動かず、超えた分だけ次の大問の残りが減る。';
 }
 function openOpt(){
-  drawLm();
+  drawLm();drawSet();
   const id=S.sel,I=info(id),r=runOf(id),cur=Math.floor(elapsedOf(r)/60000);let c=0;
   $('fromSecs').innerHTML=plan(id).secs.map(x=>{const a=c;c+=+x.m||0;return a<I.min?`<button class="tag" data-from="${a}">${esc(x.n)}　${hm(I.st+a)}</button>`:''}).join('');
   $('ftime').min=tIn(I.st);$('ftime').max=tIn(I.st+I.min-1);$('ftime').value=tIn(I.st+cur);$('fmin').max=I.min-1;$('fmin').value=cur;
@@ -864,7 +869,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('pick').onchange=e=>{if(runningId())return;S.sel=e.target.value;S.sels[S.set]=S.sel;save();drawHead();drawBar();drawDial();ctl();tick()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.disabled)return;ed=null;if(b.dataset.go!=='subj')subjEdit=false;setTab(b.dataset.go)});
 document.querySelectorAll('[data-s2]').forEach(b=>b.onclick=()=>setS2(b.dataset.s2));
-document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{S.face=b.dataset.face;save();drawSet()});
+const redial=()=>{if(S.tab==='clock'){drawDial();tick()}};
+document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{S.face=b.dataset.face;save();drawSet();redial()});
+document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;S[k]=S[k]===false;if(k==='notif'&&S.notif){audioOn();ping(false)}save();drawSet();redial()});
 $('tg-p').onclick=()=>{S.pon=S.pon===false;save();drawSet()};
 $('tg-n').onclick=()=>{S.notif=S.notif===false;if(S.notif){audioOn();ping(false)}save();drawSet()};
 $('go').onclick=()=>{
