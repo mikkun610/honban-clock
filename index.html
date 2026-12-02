@@ -549,7 +549,7 @@ function watch(){
 function tick(){
   if(S.tab!=='clock'||!S.sel)return;
   const id=S.sel,I=info(id),T=I.min*60000,r=runOf(id);let e=Math.min(elapsedOf(r),T);
-  const st=I.st,now=st*60+e/1000;
+  const es=Math.floor(e/1000),st=I.st,now=st*60+es;
   $('clock').textContent=hms(now);
   const H=now/3600,M=(now/60)%60,Sx=now%60;
   const rot=(el,d)=>{const n=$(el);if(n)n.setAttribute('transform',`rotate(${d.toFixed(2)} 100 100)`)};
@@ -563,16 +563,16 @@ function tick(){
   if(e>=T){$('now').innerHTML=`<span class="nm">試験終了</span><span class="lim">${hm(st+I.min)}</span>`;$('next').innerHTML=dl}
   else if(S.lapMode==='lap'){
     const L=lapState(id,r,e);
-    if(L){const over=L.rem<0;
+    if(L){L.rem=Math.round(L.end/1000)-es;const over=L.rem<0;
       $('now').innerHTML=`<span class="nm">${esc(L.n)}</span><span class="lim">${SR?(S.carry==='fixed'?'残り':hm(st+L.end/60000)+'まで')+`<b class="${over?'over':''}">${mmss(L.rem)}</b>`:`<b class="${over?'over':''}">〜${hm(st+L.end/60000)}</b>`}</span>`;
       $('next').innerHTML=dl+esc(L.next?`次 ${L.next.n}（${+L.next.m||0}分）`:'次 なし');
       if(over&&!lastOver&&lastRun===id){const n=$('now');n.classList.add('flash');clearTimeout(ft);ft=setTimeout(()=>n.classList.remove('flash'),1500)}
       lastOver=over;
-    }else{$('now').innerHTML=`<span class="nm">全部の大問おわり</span><span class="lim">${SR?`終了まで<b>${mmss((T-e)/1000)}</b>`:`<b>〜${hm(st+I.min)}</b>`}</span>`;$('next').innerHTML=dl}
+    }else{$('now').innerHTML=`<span class="nm">全部の大問おわり</span><span class="lim">${SR?`終了まで<b>${mmss(T/1000-es)}</b>`:`<b>〜${hm(st+I.min)}</b>`}</span>`;$('next').innerHTML=dl}
   }
   else{
     const x=B[i],nx=B[i+1];
-    $('now').innerHTML=`<span class="nm">${esc(x.n)}</span><span class="lim">${SR?`${hm(st+x.b)}まで<b>${mmss((x.b-em)*60)}</b>`:`<b>〜${hm(st+x.b)}</b>`}</span>`;
+    $('now').innerHTML=`<span class="nm">${esc(x.n)}</span><span class="lim">${SR?`${hm(st+x.b)}まで<b>${mmss(Math.round(x.b*60)-es)}</b>`:`<b>〜${hm(st+x.b)}</b>`}</span>`;
     $('next').innerHTML=dl+esc(nx?`次 ${nx.n} 〜${hm(st+nx.b)}`:`次 終了 ${hm(st+I.min)}`);
   }
   if(S.lapMode!=='lap'&&lastI>=0&&i!==lastI&&lastRun===id){const n=$('now');n.classList.add('flash');clearTimeout(ft);ft=setTimeout(()=>n.classList.remove('flash'),1500)}
