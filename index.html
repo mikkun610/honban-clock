@@ -748,7 +748,7 @@ function drawRec(){
     h+='</details>';
   }
   if(!L.length)h+='<p class="fn">まだ記録がない。時計で計測して「記録」を押すと残る。</p>';
-  else h+='<div class="ritems">'+[...L].reverse().map(r=>`<button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(r.name||'（名前なし）')}${r.cat?`<small>${esc(r.cat)}</small>`:''}</span><b>${hasScore(r)?esc(r.score)+'<small>/'+esc(r.max)+'</small>':(r.total?mmss(r.total):'–')}</b></button>`).join('')+'</div>';
+  else h+='<div class="ritems">'+[...L].reverse().map(r=>`<button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(r.name||'（名前なし）')}${r.cat||r.partial?`<small>${esc([r.cat,r.partial?'途中':''].filter(Boolean).join('・'))}</small>`:''}</span><b>${hasScore(r)?esc(r.score)+'<small>/'+esc(r.max)+'</small>':(r.total?mmss(r.total):'–')}</b></button>`).join('')+'</div>';
   h+='<div class="ctl"><button class="btn sm" id="newr">＋ 計測せずに記録</button></div>';
   $('v-rec').innerHTML=h;
   $('rsub').onchange=e=>{S.sel=e.target.value;S.sels[S.set]=S.sel;save();drawHead();drawBar();drawRec()};
@@ -777,7 +777,7 @@ function drawEditor(){
   <details><summary>大問別の時間（分）</summary><table><thead><tr><th>大問</th><th>目標</th><th>実際</th><th>差</th></tr></thead><tbody>${r.times.map((t,i)=>`<tr><td class="mid">${esc(t.n)}</td><td class="mid">${esc(t.plan)}分</td><td><input class="num" data-ts="${i}" type="number" inputmode="decimal" step="0.1" value="${t.sec!=null?(t.sec/60).toFixed(1):''}" aria-label="${esc(t.n)}の実際の分"></td><td class="mid" id="td-${i}">${dif(t.sec,t.plan)}</td></tr>`).join('')}</tbody></table></details>
   ${(r.stamps||[]).length?`<details><summary>タイムスタンプ（${r.stamps.length}）</summary><table><tbody>${r.stamps.map((t,i)=>`<tr><td class="mid">${hms(t.at)}<br><small>${mmss(t.sec)}</small></td><td><input data-sn="${i}" value="${esc(t.note)}" placeholder="メモ"></td><td><button class="del" data-sd="${i}" aria-label="削除">×</button></td></tr>`).join('')}</tbody></table></details>`:''}
   <details ${r.memo?'open':''}><summary>メモ</summary><textarea id="fx">${esc(r.memo)}</textarea></details>
-  <div class="ctl" style="margin-top:0"><button class="btn main" id="fsave">保存</button><button class="btn" id="fcancel">戻る</button>${r.isNew?'':'<button class="btn" id="fdel">削除</button>'}</div></div>`;
+  <div class="ctl" style="margin-top:0"><button class="btn main" id="fsave">保存</button><button class="btn" id="fcancel">戻る</button>${r.isNew?'':'<button class="btn" id="fdel">削除</button>'}</div>${r.partial&&r.resume&&info(r.sub)?'<button class="btn main" id="fresume">続きから計測</button>':''}</div>`;
   $('v-rec').innerHTML=h;$('main').scrollTop=0;
   const q=s=>$('v-rec').querySelectorAll(s);
   const sumParts=()=>{let s=0,k=0;q('[data-ps]').forEach(x=>{if(x.value!==''){s+=+x.value;k++}});return k?s:null};
@@ -793,6 +793,8 @@ function drawEditor(){
   };
   q('[data-sd]').forEach(b=>b.onclick=()=>{sync();r.stamps.splice(+b.dataset.sd,1);drawEditor()});
   $('fcancel').onclick=()=>{ed=null;drawRec()};
+  if($('fresume')){const go=()=>{const z=r.resume;S.runs[r.sub]={acc:z.acc,t0:null,laps:[...(z.laps||[])],stamps:[...(z.stamps||[])],skip:z.skip||0,from:z.from||0,recId:r.id};const I=info(r.sub);S.set=I.set;S.sel=r.sub;S.sels[S.set]=r.sub;ed=null;save();setTab('clock');toast('続きから。再開で始まる')};
+    const cur=runOf(r.sub);if(runningId()&&runningId()!==r.sub)$('fresume').onclick=()=>toast('ほかの科目を計測中');else if(cur&&(cur.acc>0||cur.t0)&&cur.recId!==r.id)arm($('fresume'),'もう一度押すと、今の途中の計測を置き換える',go);else $('fresume').onclick=go}
   if($('fdel'))arm($('fdel'),'もう一度押すと削除',()=>{S.recs=S.recs.filter(x=>x.id!==r.id);delRec(r.id);save();ed=null;drawRec();toast('削除した')});
   $('fsave').onclick=()=>{sync();storeRec(r);ed=null;drawRec();toast('保存した')};
 }
@@ -806,16 +808,21 @@ function runToTimes(id){
 let sh=null,shCat='';
 function openSheet(){
   const id=S.sel,r=runOf(id);if(!r)return;
-  sh=newRec(id,runToTimes(id));sh.total=Math.round((elapsedOf(r)-(r.from||0))/1000);if(r.from)sh.from=Math.round(r.from/1000);
-  sh.stamps=(r.stamps||[]).map(ms=>({sec:Math.round(ms/1000),at:info(id).st*60+Math.round(ms/1000),note:''}));
-  shCat='';$('shName').value=sh.name;$('shTitle').textContent=`記録する（${mmss(sh.total)}）`;
+  const base=r.recId?S.recs.find(x=>x.id===r.recId):null,T=info(id).min*60000,e=elapsedOf(r),ps=plan(id).secs;
+  sh=base?clean(base):newRec(id,[]);
+  sh.times=runToTimes(id);sh.total=Math.round((e-(r.from||0))/1000);if(r.from)sh.from=Math.round(r.from/1000);
+  const old=(base&&base.stamps)||[];
+  sh.stamps=(r.stamps||[]).map((ms,i)=>({sec:Math.round(ms/1000),at:info(id).st*60+Math.round(ms/1000),note:(old[i]&&old[i].note)||''}));
+  const done=e>=T||(S.lapMode==='lap'&&(r.laps||[]).length>=ps.length);
+  sh.partial=!done;sh.resume=done?null:{acc:e,laps:r.laps||[],skip:r.skip||0,from:r.from||0,stamps:r.stamps||[]};
+  shCat=sh.cat||'';$('shName').value=sh.name;$('shTitle').textContent=`${base?'記録を更新':'記録する'}（${mmss(sh.total)}${done?'':'・途中'}）`;
   const cats=allCats();
-  $('shCats').innerHTML=cats.length?'<div class="tags" role="group" aria-label="カテゴリ">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('')+'</div>':'';
+  $('shCats').innerHTML=cats.length?'<div class="tags" role="group" aria-label="カテゴリ">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="${c===shCat}">${esc(c)}</button>`).join('')+'</div>':'';
   $('sheet').classList.add('on');document.body.classList.add('sheet-open');
 }
 const closeSheet=()=>{document.querySelectorAll('.sheet').forEach(x=>x.classList.remove('on'));document.body.classList.remove('sheet-open');sh=null};
 $('shCats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;shCat=shCat===b.dataset.c?'':b.dataset.c;$('shCats').querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===shCat))});
-$('shSave').onclick=()=>{if(!sh)return;sh.name=$('shName').value.trim()||sh.name;sh.cat=shCat;const id=sh.sub;storeRec(sh);delete S.runs[id];save();closeSheet();ctl();tick();toast('保存した')};
+$('shSave').onclick=()=>{if(!sh)return;sh.name=$('shName').value.trim()||sh.name;sh.cat=shCat;const id=sh.sub;const part=sh.partial;storeRec(sh);delete S.runs[id];save();closeSheet();ctl();tick();toast(part?'途中まで保存した。記録から続きができる':'保存した')};
 $('shCancel').onclick=closeSheet;
 
 /* ---------- 詳細設定（途中から） ---------- */
