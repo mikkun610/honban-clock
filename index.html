@@ -264,7 +264,7 @@ details[open]>summary::before{transform:rotate(45deg)}
   <p class="dh">大問の進み方</p>
   <div class="seg" style="margin:0" role="group" aria-label="大問の進み方"><button data-lm="time">本番の時刻どおり</button><button data-lm="lap">区切りボタンで進む</button></div>
   <div id="carryBox"><p class="dh">目標の時間を超えたら</p>
-  <div class="seg" style="margin:0" role="group" aria-label="超えたとき"><button data-cr="sched">次の大問から削る</button><button data-cr="fixed">次も毎回まるごと</button></div></div>
+  <div class="seg" style="margin:0" role="group" aria-label="超えたとき"><button data-cr="sched">終了固定</button><button data-cr="fixed">時間固定</button></div></div>
   <p class="fn" id="lmNote" style="margin-top:6px"></p>
   <button class="di" id="tg-r" role="switch" style="padding-left:0">残り時間を表示<span class="sw"></span></button>
   <p class="fn" style="margin-top:0">オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
@@ -569,7 +569,7 @@ function ctl(){
   if(!S.sel)return;
   const r=runOf(S.sel),T=info(S.sel).min*60000,secs=plan(S.sel).secs,k=r&&r.laps?r.laps.length:0;
   $('go').textContent=r&&r.t0?'一時停止':r&&r.acc>0&&r.acc<T&&!r.fresh?'再開':'スタート';
-  const showLap=!!(r&&r.t0&&k<secs.length);
+  const showLap=!!(S.lapMode==='lap'&&r&&r.t0&&k<secs.length);
   $('lap').hidden=!showLap;if(showLap)$('lap').innerHTML=`区切り<small>${esc(secs[k].n)} 終わり</small>`;
   $('stamp').hidden=!(r&&r.t0);if(r&&r.t0)$('stamp').innerHTML=(r.stamps||[]).length?`スタンプ<small>${r.stamps.length}回</small>`:'スタンプ';
   $('torec').hidden=!(r&&!r.t0&&r.acc>0&&!r.fresh);
@@ -792,6 +792,7 @@ function drawEditor(){
 }
 function runToTimes(id){
   const r=runOf(id),secs=plan(id).secs,e=elapsedOf(r),laps=r.laps||[],skip=r.skip||0;let prev=r.from||0;
+  if(laps.length<=skip)return secs.map(x=>({n:x.n,plan:+x.m||0,sec:null}));
   return secs.map((x,i)=>{if(i<skip)return{n:x.n,plan:+x.m||0,sec:null};let end=laps[i];if(end==null){if(i===laps.length&&e>prev)end=e;else return{n:x.n,plan:+x.m||0,sec:null}}const o={n:x.n,plan:+x.m||0,sec:Math.round((end-prev)/1000)};prev=end;return o});
 }
 
@@ -825,7 +826,7 @@ function drawLm(){
   document.querySelectorAll('[data-lm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lm===(S.lapMode||'time')));
   document.querySelectorAll('[data-cr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cr===(S.carry||'sched')));
   $('carryBox').hidden=S.lapMode!=='lap';$('tg-r').setAttribute('aria-checked',S.showRem!==false);
-  $('lmNote').textContent=S.lapMode!=='lap'?'今の大問と残り時間は、本番の時刻と配分で自動に進む。':S.carry==='fixed'?'区切りを押すまで今の大問のまま。どの大問も配分の時間まるごとから始まって、超えた分・余った分はそのまま後ろにずれる。':'区切りを押すまで今の大問のまま。目標の時刻を過ぎるとマイナス表示。超えた分だけ次の大問の残りが減って、予定の時刻は動かない。';
+  $('lmNote').textContent=S.lapMode!=='lap'?'今の大問は本番の時刻と配分で自動に進む。区切りボタンは出ない（記録は全体の時間だけ）。':S.carry==='fixed'?'時間固定：区切りを押すまで今の大問のまま。どの大問も配分の時間まるごとから始まり、超えた分・余った分は後ろにずれる。':'終了固定：区切りを押すまで今の大問のまま。予定の終わりの時刻は動かず、超えた分だけ次の大問の残りが減る。';
 }
 function openOpt(){
   drawLm();
@@ -835,7 +836,7 @@ function openOpt(){
   $('optSheet').classList.add('on');document.body.classList.add('sheet-open');
 }
 $('opt').onclick=openOpt;
-document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{S.lapMode=b.dataset.lm;save();drawLm();lastI=-2;lastOver=false;tick()});
+document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{S.lapMode=b.dataset.lm;save();drawLm();lastI=-2;lastOver=false;ctl();tick()});
 $('tg-r').onclick=()=>{S.showRem=S.showRem===false;save();drawLm();tick()};
 document.querySelectorAll('[data-cr]').forEach(b=>b.onclick=()=>{S.carry=b.dataset.cr;save();drawLm();lastOver=false;tick()});
 $('fromSecs').addEventListener('click',e=>{const b=e.target.closest('[data-from]');if(b)setPos(+b.dataset.from*60000)});
