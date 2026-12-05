@@ -290,6 +290,10 @@ details[open]>summary::before{transform:rotate(45deg)}
   <p class="dh">ずれの調整</p>
   <div class="ctl" style="margin-top:0"><button class="btn sm" id="m1">−1分</button><button class="btn sm" id="p1">＋1分</button><button class="btn sm" id="rst">最初に戻す</button></div>
 </div>
+<div class="sheet" id="cfSheet" role="alertdialog" aria-labelledby="cfTitle">
+  <h3 id="cfTitle"></h3>
+  <div class="ctl" style="margin-top:4px"><button class="btn" id="cfYes" style="flex:1">はい</button><button class="btn main" id="cfNo">いいえ</button></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -836,6 +840,7 @@ function openSheet(){
   $('shCats').innerHTML=cats.length?'<div class="tags" role="group" aria-label="カテゴリ">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="${c===shCat}">${esc(c)}</button>`).join('')+'</div>':'';
   $('sheet').classList.add('on');document.body.classList.add('sheet-open');
 }
+function ask(msg,yes){$('cfTitle').textContent=msg;$('cfYes').onclick=()=>{closeSheet();yes()};$('cfNo').onclick=closeSheet;$('cfSheet').classList.add('on');document.body.classList.add('sheet-open')}
 const closeSheet=()=>{document.querySelectorAll('.sheet').forEach(x=>x.classList.remove('on'));document.body.classList.remove('sheet-open');sh=null};
 $('shCats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;shCat=shCat===b.dataset.c?'':b.dataset.c;$('shCats').querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===shCat))});
 $('shSave').onclick=()=>{if(!sh)return;sh.name=$('shName').value.trim()||sh.name;sh.cat=shCat;const id=sh.sub;const part=sh.partial;storeRec(sh);delete S.runs[id];save();closeSheet();ctl();tick();toast(part?'途中まで保存した。記録から続きができる':'保存した')};
@@ -890,7 +895,11 @@ $('go').onclick=()=>{
   audioOn();
   const id=S.sel,T=info(id).min*60000;let r=runOf(id);
   const now=Date.now();
-  if(!r||r.acc>=T)r=S.runs[id]={acc:0,t0:now,laps:[],stamps:[],real:[{s:now}]};
+  if(!r||r.acc>=T){
+    const startNew=()=>{const t=Date.now();S.runs[id]={acc:0,t0:t,laps:[],stamps:[],real:[{s:t}]};save();lock();ctl();tick();drawHead()};
+    if(r&&r.acc>0&&!r.fresh){ask('今の回を記録せずに、次の回を始めますか？',startNew);return}
+    startNew();return;
+  }
   else if(r.t0){r.acc+=now-r.t0;r.t0=null;endReal(r,now)}
   else{r.t0=now;delete r.fresh;(r.real=r.real||[]).push({s:now})}
   save();runningId()?lock():unlock();ctl();tick();drawHead();
