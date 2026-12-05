@@ -122,6 +122,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sheet h3{margin:0 0 10px;font-size:16px}
 .toast{position:fixed;left:50%;top:60px;transform:translate(-50%,-10px);max-width:92vw;white-space:normal;text-align:center;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:30}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.act.on{pointer-events:auto}
+.tbtn{font:inherit;font-weight:700;margin-left:12px;padding:6px 12px;border-radius:8px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
 /* 共通 */
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:100%}
 textarea{padding:8px 10px;min-height:72px;resize:vertical}
@@ -351,7 +353,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1
 const md=s=>{const m=String(s||'').match(/^\d+-(\d+)-(\d+)/);return m?(+m[1])+'/'+(+m[2]):''};
 const f1=x=>Number.isFinite(x)?(Math.round(x*10)/10).toString():'–';
 const clean=o=>JSON.parse(JSON.stringify(o));
-let toastT=0;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1800)};
+let toastT=0;const toast=(m,act)=>{const t=$('toast');t.textContent=m;t.onclick=null;t.classList.toggle('act',!!act);if(act){const b=document.createElement('button');b.className='tbtn';b.textContent=act.label;b.onclick=()=>{t.classList.remove('on','act');act.fn()};t.appendChild(b)}t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on','act'),act?4500:1800)};
 
 /* ---------- 保存（端末＋クラウド） ---------- */
 let cloud=null,cloudLast='',cloudT=0;const pending=new Set();
@@ -596,6 +598,7 @@ function ctl(){
   $('lap').hidden=!showLap;if(showLap)$('lap').innerHTML=`区切り<small>${esc(secs[k].n)} 終わり</small>`;
   $('stamp').hidden=!(r&&r.t0);if(r&&r.t0)$('stamp').innerHTML=(r.stamps||[]).length?`スタンプ<small>${r.stamps.length}回</small>`:'スタンプ';
   $('torec').hidden=!(r&&!r.t0&&r.acc>0&&!r.fresh);
+  const fin=!!(r&&!r.t0&&r.acc>=T);$('go').classList.toggle('main',!fin);$('torec').classList.toggle('main',fin);
 }
 
 /* 画面を消さない */
@@ -904,7 +907,8 @@ $('go').onclick=()=>{
   else{r.t0=now;delete r.fresh;(r.real=r.real||[]).push({s:now})}
   save();runningId()?lock():unlock();ctl();tick();drawHead();
 };
-$('lap').onclick=()=>{const r=runOf(S.sel);if(!r||!r.t0)return;(r.laps=r.laps||[]).push(elapsedOf(r));save();ctl();tick()};
+$('lap').onclick=()=>{const id=S.sel,r=runOf(id);if(!r||!r.t0)return;const L=r.laps=r.laps||[],e=elapsedOf(r);if(L.length>(r.skip||0)&&e-L[L.length-1]<1500)return;const n=plan(id).secs[L.length];L.push(e);save();ctl();tick();
+  toast(`${n?n.n:''} 終わり`,{label:'取り消し',fn:()=>{const z=runOf(id);if(z&&z.laps&&z.laps[z.laps.length-1]===e){z.laps.pop();save();ctl();tick()}}})};
 $('stamp').onclick=()=>{const r=runOf(S.sel);if(!r||!r.t0)return;(r.stamps=r.stamps||[]).push(elapsedOf(r));save();ctl();toast(`スタンプ ${hms(info(S.sel).st*60+elapsedOf(r)/1000)}`)};
 $('torec').onclick=openSheet;
 $('rst').onclick=()=>{delete S.runs[S.sel];save();unlock();closeSheet();ctl();tick();drawHead();toast('最初に戻した')};
