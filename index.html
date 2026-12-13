@@ -200,6 +200,26 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ritem b{font:700 17px "BIZ UDGothic",monospace;white-space:nowrap}
 .ritem b small{font-size:12px;color:var(--mut)}
 .form{display:grid;gap:12px}
+/* 横向き */
+@media (orientation:landscape) and (max-height:560px){
+  .app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .top{grid-column:2;grid-row:1;height:46px;padding:0 max(14px,env(safe-area-inset-right)) 0 14px}
+  main{grid-column:2;grid-row:2}
+  .tabbar{grid-column:1;grid-row:1/-1;grid-template-columns:none;grid-auto-rows:1fr;align-items:center;width:calc(72px + env(safe-area-inset-left));padding:4px 0 env(safe-area-inset-bottom) env(safe-area-inset-left);border-top:0;border-right:1px solid var(--line)}
+  .tb{min-height:0;padding:4px 0}
+  .tb.center .orb{margin-top:0;width:48px;height:48px}
+  .pad{padding-right:max(14px,env(safe-area-inset-right))}
+  #v-clock{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,42%);grid-template-rows:1fr auto auto auto auto auto 1fr;column-gap:18px;padding:8px max(14px,env(safe-area-inset-right)) 8px 10px}
+  #v-clock>*{grid-column:2}
+  #v-clock .facearea,#v-clock.dig .big{grid-column:1;grid-row:1/-1;margin:0}
+  #v-clock .bar{grid-row:2;margin:0 0 10px}
+  #v-clock .now{grid-row:3;margin-top:0}
+  #v-clock .next{grid-row:4}
+  #v-clock .btns{grid-row:5;flex-wrap:wrap}
+  #v-clock .btns .btn{flex:1 1 40%}
+  #v-clock .mini{grid-row:6;justify-self:center}
+  #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflow:hidden}
+}
 @media(prefers-reduced-motion:reduce){.sheet,.scrim,.toast,.now,.sw,.sw::after,summary::before{transition:none}}
 </style>
 </head>
