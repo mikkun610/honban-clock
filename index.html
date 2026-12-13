@@ -576,7 +576,8 @@ function lapState(id,r,e){
   const from=(r&&r.from)||0,first=k===((r&&r.skip)||0);
   const prev=first?Math.max(from,k?laps[k-1]:0):laps[k-1];
   let cum=0;for(let j=0;j<=k;j++)cum+=(+secs[j].m||0)*60000;
-  const end=S.carry==='fixed'&&!(first&&from)?prev+(+secs[k].m||0)*60000:cum;
+  /* 時間固定でずれても、試験の終了時刻は越えない */
+  const end=Math.min(S.carry==='fixed'&&!(first&&from)?prev+(+secs[k].m||0)*60000:cum,info(id).min*60000);
   return{k,n:secs[k].n,rem:(end-e)/1000,end,next:secs[k+1]};
 }
 let wK=null,wOver=false;
