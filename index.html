@@ -269,8 +269,8 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
       <div class="seg" style="margin:0 0 6px" role="group" aria-label="時計の種類"><button data-face="ana">アナログ</button><button data-face="dig">デジタル</button></div>
       <button class="di" id="tg-p" role="switch">配分を表示<span class="sw"></span></button>
       <button class="di" id="tg-n" role="switch">区切りで通知<span class="sw"></span></button>
-      <div class="di" data-tilt role="switch" tabindex="0" style="cursor:pointer"><span>傾きで回す<button class="info" data-info="tiltNote1" aria-label="傾きで回すの説明" aria-expanded="false">i</button></span><span class="sw"></span></div>
-      <p class="fn" id="tiltNote1" style="margin-top:0" hidden>スマホの傾きに合わせて、縦の逆さまにも回す。本体の回転ロック中でも横になる。iPhoneでは初回に動きセンサーの許可を聞かれる。</p>
+      <p class="dh" style="margin:14px 0 4px">画面の向き</p>
+      <div class="seg" style="margin:0 0 6px" role="group" aria-label="画面の向き"><button data-rot="0">縦</button><button data-rot="90">右90°</button><button data-rot="180">逆さま</button><button data-rot="270">左90°</button></div>
       <p class="dh" style="margin:18px 0 0">保存について<button class="info" data-info="saveNote" aria-label="説明" aria-expanded="false">i</button></p>
       <p class="fn" id="saveNote" hidden></p>
     </section>
@@ -304,8 +304,8 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
   <div class="di" id="tg-r" role="switch" tabindex="0" style="padding-left:0;cursor:pointer"><span>残り時間を表示<button class="info" data-info="remNote" aria-label="残り時間の説明" aria-expanded="false">i</button></span><span class="sw"></span></div>
   <p class="fn" id="remNote" style="margin-top:0" hidden>オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
   <button class="di" data-tg="notif" role="switch" style="padding-left:0">区切りで通知<span class="sw"></span></button>
-  <div class="di" data-tilt role="switch" tabindex="0" style="padding-left:0;cursor:pointer"><span>傾きで回す<button class="info" data-info="tiltNote2" aria-label="傾きで回すの説明" aria-expanded="false">i</button></span><span class="sw"></span></div>
-  <p class="fn" id="tiltNote2" style="margin-top:0" hidden>スマホの傾きに合わせて、縦の逆さまにも回す。本体の回転ロック中でも横になる。iPhoneでは初回に動きセンサーの許可を聞かれる。</p>
+  <p class="dh">画面の向き</p>
+  <div class="seg" style="margin:0" role="group" aria-label="画面の向き"><button data-rot="0">縦</button><button data-rot="90">右90°</button><button data-rot="180">逆さま</button><button data-rot="270">左90°</button></div>
   <p class="dh">大問の進み方<button class="info" data-info="lmNote" aria-label="大問の進み方の説明" aria-expanded="false">i</button></p>
   <div class="seg" style="margin:0" role="group" aria-label="大問の進み方"><button data-lm="time">本番の時刻どおり</button><button data-lm="lap">区切りボタンで進む</button></div>
   <div id="carryBox"><p class="dh">目標の時間を超えたら</p>
@@ -510,7 +510,7 @@ function setS2(s){
   if(s==='plan')drawPlan();else drawList();
 }
 function drawSet(){
-  document.querySelectorAll('[data-tilt]').forEach(b=>b.setAttribute('aria-checked',!!S.tilt));
+  const cr=(osAngle()+(+S.rot||0))%360;document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rot===cr));
   document.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===S.face));
   $('tg-p').setAttribute('aria-checked',S.pon!==false);$('tg-n').setAttribute('aria-checked',S.notif!==false);
   document.querySelectorAll('[data-tg]').forEach(b=>b.setAttribute('aria-checked',S[b.dataset.tg]!==false));
@@ -919,32 +919,16 @@ $('pick').onchange=e=>{if(runningId())return;S.sel=e.target.value;S.sels[S.set]=
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.disabled)return;ed=null;if(b.dataset.go!=='subj')subjEdit=false;setTab(b.dataset.go)});
 document.querySelectorAll('[data-s2]').forEach(b=>b.onclick=()=>setS2(b.dataset.s2));
 const redial=()=>{if(S.tab==='clock'){drawDial();tick()}};
-/* 傾きで回す：重力の向き（物理）− OSが回した角度 = アプリで回す角度 */
-let phys=0,physC=null,physT=0,tiltOK=false;
+/* 画面の向き：S.rot はアプリで足す回転。表示は「OSの回転＋S.rot」。本体を回してOSが回ったら S.rot は0に戻す */
 function osAngle(){const w=window.orientation;if(typeof w==='number')return(w+360)%360;const a=screen.orientation&&screen.orientation.angle;return typeof a==='number'?a:0}
-function orient(){const r=S.tilt?(phys-osAngle()+360)%360:0,de=document.documentElement,vw=innerWidth,vh=innerHeight,sw=r===90||r===270,w=sw?vh:vw,h=sw?vw:vh;
+function orient(){const r=(+S.rot||0)%360,de=document.documentElement,vw=innerWidth,vh=innerHeight,sw=r===90||r===270,w=sw?vh:vw,h=sw?vw:vh;
   if(r){de.dataset.rot=r;de.style.setProperty('--W',w+'px');de.style.setProperty('--H',h+'px');de.style.setProperty('--vw',vw+'px');de.style.setProperty('--vh',vh+'px')}else{delete de.dataset.rot;['--W','--H','--vw','--vh'].forEach(k=>de.style.removeProperty(k))}
   const land=w>h&&h<=560,was=de.classList.contains('land'),rw=de.dataset.rw;de.classList.toggle('land',land);
-  if((was!==land||rw!==String(r))&&typeof redial==='function'){de.dataset.rw=r;redial()}}
-function onTilt(e){if(e.beta==null||e.gamma==null)return;tiltOK=true;
-  const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,ux=-Math.cos(b)*Math.sin(g),uy=Math.sin(b),uz=Math.cos(b)*Math.cos(g);
-  if(Math.abs(uz)>.85)return;const ax=Math.abs(ux),ay=Math.abs(uy);if(Math.max(ax,ay)<1.6*Math.min(ax,ay))return;
-  const c=ay>ax?(uy>0?0:180):(ux>0?90:270),now=Date.now();
-  if(c===phys){physC=null;return}if(c!==physC){physC=c;physT=now;return}
-  if(now-physT>350){phys=c;physC=null;orient()}}
-let tiltOn=false;
-function tiltStart(ask){
-  if(!S.tilt){if(tiltOn){removeEventListener('deviceorientation',onTilt);tiltOn=false}phys=0;orient();return}
-  const go=()=>{if(!tiltOn){addEventListener('deviceorientation',onTilt);tiltOn=true}};
-  const D=window.DeviceOrientationEvent;
-  if(D&&typeof D.requestPermission==='function'){if(!ask)return;D.requestPermission().then(r=>{if(r==='granted')go();else toast('動きセンサーが許可されなかった')}).catch(()=>{})}
-  else go();
-}
-addEventListener('resize',orient);addEventListener('orientationchange',()=>setTimeout(orient,250));orient();
-tiltStart(false);
-/* iPhoneは許可が画面タップの中でしか聞けないので、起動後の最初のタップで聞く */
-document.addEventListener('touchend',function f(){if(S.tilt&&!tiltOn)tiltStart(true);document.removeEventListener('touchend',f)},{once:true});
-document.querySelectorAll('[data-tilt]').forEach(b=>{b.onclick=()=>{S.tilt=!S.tilt;save();tiltStart(true);drawSet()};b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick()}}});
+  if(was!==land||rw!==String(r)){de.dataset.rw=r;redial()}}
+let lastOs=osAngle();
+function osTurned(){setTimeout(()=>{const a=osAngle();if(a!==lastOs){lastOs=a;if(S.rot){S.rot=0;save()}}orient();drawSet()},250)}
+addEventListener('resize',orient);addEventListener('orientationchange',osTurned);if(screen.orientation)screen.orientation.addEventListener('change',osTurned);orient();
+document.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{S.rot=(+b.dataset.rot-osAngle()+360)%360;save();orient();drawSet()});
 document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{S.face=b.dataset.face;save();drawSet();redial()});
 document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;S[k]=S[k]===false;if(k==='notif'&&S.notif){audioOn();ping(false)}save();drawSet();redial()});
 $('tg-p').onclick=()=>{S.pon=S.pon===false;save();drawSet()};
