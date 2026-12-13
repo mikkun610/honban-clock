@@ -30,7 +30,11 @@ html,body{height:100%}
 html,body,button,a,label,select,input{touch-action:manipulation}
 body{-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic",system-ui,sans-serif;overflow:hidden}
-.app{display:flex;flex-direction:column;height:100dvh}
+.app{display:flex;flex-direction:column;height:var(--H,100dvh)}
+html[data-rot] body{position:fixed;top:0;left:0;width:var(--W);height:var(--H)}
+html[data-rot="180"] body{transform:rotate(180deg)}
+html[data-rot="90"] body{transform-origin:0 0;transform:translateX(var(--vw)) rotate(90deg)}
+html[data-rot="270"] body{transform-origin:0 0;transform:translateY(var(--vh)) rotate(-90deg)}
 .top{flex:none;display:flex;align-items:center;gap:6px;height:52px;padding:0 8px 0 4px;border-bottom:1px solid var(--line)}
 .top .ttl{flex:1;display:grid;line-height:1.2}
 .top .ttl b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -106,7 +110,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .drow .btn{flex:1}
 /* シート・トースト */
 .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px max(4vw,16px) calc(16px + env(safe-area-inset-bottom));z-index:22;transform:translateY(105%);transition:transform .22s ease;max-width:560px;margin:0 auto}
-.sheet{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain}
+.sheet{max-height:calc(var(--H,100dvh)*.88);overflow-y:auto;overscroll-behavior:contain}
 .sheet.on{transform:none}
 .now .lim b.over{color:var(--red)}
 .info{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin-left:8px;padding:0;border-radius:50%;border:1.5px solid var(--mut);background:none;color:var(--mut);font:700 12px/1 Georgia,serif;cursor:pointer;vertical-align:middle;flex:none}
@@ -200,26 +204,24 @@ details[open]>summary::before{transform:rotate(45deg)}
 .ritem b{font:700 17px "BIZ UDGothic",monospace;white-space:nowrap}
 .ritem b small{font-size:12px;color:var(--mut)}
 .form{display:grid;gap:12px}
-/* 横向き */
-@media (orientation:landscape) and (max-height:560px){
-  .app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-  .top{grid-column:2;grid-row:1;height:46px;padding:0 max(14px,env(safe-area-inset-right)) 0 14px}
-  main{grid-column:2;grid-row:2}
-  .tabbar{grid-column:1;grid-row:1/-1;grid-template-columns:none;grid-auto-rows:1fr;align-items:center;width:calc(72px + env(safe-area-inset-left));padding:4px 0 env(safe-area-inset-bottom) env(safe-area-inset-left);border-top:0;border-right:1px solid var(--line)}
-  .tb{min-height:0;padding:4px 0}
-  .tb.center .orb{margin-top:0;width:48px;height:48px}
-  .pad{padding-right:max(14px,env(safe-area-inset-right))}
-  #v-clock{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,42%);grid-template-rows:1fr auto auto auto auto auto 1fr;column-gap:18px;padding:8px max(14px,env(safe-area-inset-right)) 8px 10px}
-  #v-clock>*{grid-column:2}
-  #v-clock .facearea,#v-clock.dig .big{grid-column:1;grid-row:1/-1;margin:0}
-  #v-clock .bar{grid-row:2;margin:0 0 10px}
-  #v-clock .now{grid-row:3;margin-top:0}
-  #v-clock .next{grid-row:4}
-  #v-clock .btns{grid-row:5;flex-wrap:wrap}
-  #v-clock .btns .btn{flex:1 1 40%}
-  #v-clock .mini{grid-row:6;justify-self:center}
-  #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflow:hidden}
-}
+/* 横向き（html.land はJSで付ける） */
+html.land .app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+html.land .top{grid-column:2;grid-row:1;height:46px;padding:0 max(14px,env(safe-area-inset-right)) 0 14px}
+html.land main{grid-column:2;grid-row:2}
+html.land .tabbar{grid-column:1;grid-row:1/-1;grid-template-columns:none;grid-auto-rows:1fr;align-items:center;width:calc(72px + env(safe-area-inset-left));padding:4px 0 env(safe-area-inset-bottom) env(safe-area-inset-left);border-top:0;border-right:1px solid var(--line)}
+html.land .tb{min-height:0;padding:4px 0}
+html.land .tb.center .orb{margin-top:0;width:48px;height:48px}
+html.land .pad{padding-right:max(14px,env(safe-area-inset-right))}
+html.land #v-clock{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,42%);grid-template-rows:1fr auto auto auto auto auto 1fr;column-gap:18px;padding:8px max(14px,env(safe-area-inset-right)) 8px 10px}
+html.land #v-clock>*{grid-column:2}
+html.land #v-clock .facearea,html.land #v-clock.dig .big{grid-column:1;grid-row:1/-1;margin:0}
+html.land #v-clock .bar{grid-row:2;margin:0 0 10px}
+html.land #v-clock .now{grid-row:3;margin-top:0}
+html.land #v-clock .next{grid-row:4}
+html.land #v-clock .btns{grid-row:5;flex-wrap:wrap}
+html.land #v-clock .btns .btn{flex:1 1 40%}
+html.land #v-clock .mini{grid-row:6;justify-self:center}
+html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflow:hidden}
 @media(prefers-reduced-motion:reduce){.sheet,.scrim,.toast,.now,.sw,.sw::after,summary::before{transition:none}}
 </style>
 </head>
@@ -267,6 +269,8 @@ details[open]>summary::before{transform:rotate(45deg)}
       <div class="seg" style="margin:0 0 6px" role="group" aria-label="時計の種類"><button data-face="ana">アナログ</button><button data-face="dig">デジタル</button></div>
       <button class="di" id="tg-p" role="switch">配分を表示<span class="sw"></span></button>
       <button class="di" id="tg-n" role="switch">区切りで通知<span class="sw"></span></button>
+      <p class="dh" style="margin:14px 0 4px">画面の向き</p>
+      <div class="seg" style="margin:0 0 6px" role="group" aria-label="画面の向き"><button data-rot="0">そのまま</button><button data-rot="90">右90°</button><button data-rot="180">逆さま</button><button data-rot="270">左90°</button></div>
       <p class="dh" style="margin:18px 0 0">保存について<button class="info" data-info="saveNote" aria-label="説明" aria-expanded="false">i</button></p>
       <p class="fn" id="saveNote" hidden></p>
     </section>
@@ -300,6 +304,8 @@ details[open]>summary::before{transform:rotate(45deg)}
   <div class="di" id="tg-r" role="switch" tabindex="0" style="padding-left:0;cursor:pointer"><span>残り時間を表示<button class="info" data-info="remNote" aria-label="残り時間の説明" aria-expanded="false">i</button></span><span class="sw"></span></div>
   <p class="fn" id="remNote" style="margin-top:0" hidden>オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
   <button class="di" data-tg="notif" role="switch" style="padding-left:0">区切りで通知<span class="sw"></span></button>
+  <p class="dh">画面の向き</p>
+  <div class="seg" style="margin:0" role="group" aria-label="画面の向き"><button data-rot="0">そのまま</button><button data-rot="90">右90°</button><button data-rot="180">逆さま</button><button data-rot="270">左90°</button></div>
   <p class="dh">大問の進み方<button class="info" data-info="lmNote" aria-label="大問の進み方の説明" aria-expanded="false">i</button></p>
   <div class="seg" style="margin:0" role="group" aria-label="大問の進み方"><button data-lm="time">本番の時刻どおり</button><button data-lm="lap">区切りボタンで進む</button></div>
   <div id="carryBox"><p class="dh">目標の時間を超えたら</p>
@@ -504,6 +510,7 @@ function setS2(s){
   if(s==='plan')drawPlan();else drawList();
 }
 function drawSet(){
+  document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rot===(+S.rot||0)));
   document.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===S.face));
   $('tg-p').setAttribute('aria-checked',S.pon!==false);$('tg-n').setAttribute('aria-checked',S.notif!==false);
   document.querySelectorAll('[data-tg]').forEach(b=>b.setAttribute('aria-checked',S[b.dataset.tg]!==false));
@@ -912,6 +919,11 @@ $('pick').onchange=e=>{if(runningId())return;S.sel=e.target.value;S.sels[S.set]=
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.disabled)return;ed=null;if(b.dataset.go!=='subj')subjEdit=false;setTab(b.dataset.go)});
 document.querySelectorAll('[data-s2]').forEach(b=>b.onclick=()=>setS2(b.dataset.s2));
 const redial=()=>{if(S.tab==='clock'){drawDial();tick()}};
+function orient(){const r=+S.rot||0,de=document.documentElement,vw=innerWidth,vh=innerHeight,sw=r===90||r===270,w=sw?vh:vw,h=sw?vw:vh;
+  if(r){de.dataset.rot=r;de.style.setProperty('--W',w+'px');de.style.setProperty('--H',h+'px');de.style.setProperty('--vw',vw+'px');de.style.setProperty('--vh',vh+'px')}else{delete de.dataset.rot;['--W','--H','--vw','--vh'].forEach(k=>de.style.removeProperty(k))}
+  de.classList.toggle('land',w>h&&h<=560)}
+addEventListener('resize',orient);addEventListener('orientationchange',()=>setTimeout(orient,200));orient();
+document.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{S.rot=+b.dataset.rot;save();orient();drawSet();redial()});
 document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{S.face=b.dataset.face;save();drawSet();redial()});
 document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;S[k]=S[k]===false;if(k==='notif'&&S.notif){audioOn();ping(false)}save();drawSet();redial()});
 $('tg-p').onclick=()=>{S.pon=S.pon===false;save();drawSet()};
