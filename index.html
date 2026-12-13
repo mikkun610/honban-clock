@@ -103,6 +103,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .sw{width:40px;height:24px;border-radius:12px;background:var(--c);position:relative;flex:none;transition:background .2s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--bg);transition:transform .2s}
 [aria-checked=true] .sw{background:var(--a)}[aria-checked=true] .sw::after{transform:translateX(16px)}
+.rotpick{display:flex;justify-content:center}
+.rpin{position:relative;width:164px;height:164px;transition:transform .25s}
+.rpin .ph{position:absolute;left:50%;top:50%;width:40px;height:72px;transform:translate(-50%,-50%)}
+.rpin .ph rect{fill:var(--soft);stroke:var(--mut);stroke-width:2}.rpin .ph .isl{fill:var(--mut);stroke:none}
+.rp{position:absolute;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--mut);display:grid;place-items:center;padding:0;cursor:pointer}
+.rp svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rp[aria-pressed=true]{background:var(--a2);border-color:var(--a);color:var(--a)}
+.rp.t{left:60px;top:0}.rp.b{left:60px;bottom:0}.rp.b svg{transform:rotate(180deg)}
+.rp.r{right:0;top:60px}.rp.r svg{transform:rotate(90deg)}.rp.l{left:0;top:60px}.rp.l svg{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:reduce){.rpin{transition:none}}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;margin:4px 8px}
 .seg button{flex:1;font:inherit;font-size:14px;font-weight:700;min-height:40px;border:0;background:none;color:var(--mut);cursor:pointer;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--a2);color:var(--ink)}
@@ -270,7 +280,7 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
       <button class="di" id="tg-p" role="switch">配分を表示<span class="sw"></span></button>
       <button class="di" id="tg-n" role="switch">区切りで通知<span class="sw"></span></button>
       <p class="dh" style="margin:14px 0 4px">画面の向き</p>
-      <div class="seg" style="margin:0 0 6px" role="group" aria-label="画面の向き"><button data-rot="0">縦</button><button data-rot="90">右90°</button><button data-rot="180">逆さま</button><button data-rot="270">左90°</button></div>
+      <div class="rotpick" style="margin:0 0 6px" role="group" aria-label="画面の上にする側"><div class="rpin"><svg class="ph" viewBox="0 0 50 90" aria-hidden="true"><rect x="2" y="2" width="46" height="86" rx="9"/><rect class="isl" x="17" y="7" width="16" height="5" rx="2.5"/></svg><button class="rp t" data-rot="0" aria-label="本体の上側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp r" data-rot="90" aria-label="本体の右側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp b" data-rot="180" aria-label="本体の下側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp l" data-rot="270" aria-label="本体の左側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div></div>
       <p class="dh" style="margin:18px 0 0">保存について<button class="info" data-info="saveNote" aria-label="説明" aria-expanded="false">i</button></p>
       <p class="fn" id="saveNote" hidden></p>
     </section>
@@ -305,7 +315,7 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
   <p class="fn" id="remNote" style="margin-top:0" hidden>オフにすると、腕時計で読める「〜何時何分まで」だけを出す。</p>
   <button class="di" data-tg="notif" role="switch" style="padding-left:0">区切りで通知<span class="sw"></span></button>
   <p class="dh">画面の向き</p>
-  <div class="seg" style="margin:0" role="group" aria-label="画面の向き"><button data-rot="0">縦</button><button data-rot="90">右90°</button><button data-rot="180">逆さま</button><button data-rot="270">左90°</button></div>
+  <div class="rotpick" style="margin:0" role="group" aria-label="画面の上にする側"><div class="rpin"><svg class="ph" viewBox="0 0 50 90" aria-hidden="true"><rect x="2" y="2" width="46" height="86" rx="9"/><rect class="isl" x="17" y="7" width="16" height="5" rx="2.5"/></svg><button class="rp t" data-rot="0" aria-label="本体の上側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp r" data-rot="90" aria-label="本体の右側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp b" data-rot="180" aria-label="本体の下側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp l" data-rot="270" aria-label="本体の左側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div></div>
   <p class="dh">大問の進み方<button class="info" data-info="lmNote" aria-label="大問の進み方の説明" aria-expanded="false">i</button></p>
   <div class="seg" style="margin:0" role="group" aria-label="大問の進み方"><button data-lm="time">本番の時刻どおり</button><button data-lm="lap">区切りボタンで進む</button></div>
   <div id="carryBox"><p class="dh">目標の時間を超えたら</p>
@@ -511,6 +521,7 @@ function setS2(s){
 }
 function drawSet(){
   const cr=(osAngle()+(+S.rot||0))%360;document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rot===cr));
+  document.querySelectorAll('.rpin').forEach(x=>x.style.transform=`rotate(${-cr}deg)`);
   document.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===S.face));
   $('tg-p').setAttribute('aria-checked',S.pon!==false);$('tg-n').setAttribute('aria-checked',S.notif!==false);
   document.querySelectorAll('[data-tg]').forEach(b=>b.setAttribute('aria-checked',S[b.dataset.tg]!==false));
