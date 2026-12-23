@@ -226,6 +226,9 @@ details[open]>summary::before{transform:rotate(45deg)}
 .rhead select{flex:1}
 .sv{flex:none;font:inherit;font-size:13px;font-weight:700;min-height:44px;min-width:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--mut);cursor:pointer}
 .ritems{display:grid;gap:6px;margin-top:14px}
+.sumc{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.sumh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sumh>b{font-size:16px}.sumh span{color:var(--mut);font-size:13px}.sumh span b{font:700 24px "BIZ UDGothic",monospace;color:var(--a)}.sumh small{font-size:13px}
 .ritem{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:52px;cursor:pointer}
 .ritem .d{color:var(--mut);font-size:13px}
 .ritem .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -783,7 +786,7 @@ $('v-subj').addEventListener('change',e=>{
 });
 
 /* ---------- 記録 ---------- */
-let ed=null,catF='';
+let ed=null,catF='',recView='';
 const recsOf=(id,cat)=>S.recs.filter(r=>r.sub===id&&(!cat||r.cat===cat)).sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:(a.ts||0)-(b.ts||0));
 const hasScore=r=>r.score!=null&&r.score!==''&&Number.isFinite(+r.score);
 const allCats=()=>[...new Set(S.recs.map(x=>x.cat).filter(Boolean))];
@@ -806,11 +809,12 @@ function lineSVG(pts,M,unit){
 function hbars(rows,leg){return(leg||'')+'<div class="hb">'+rows.map(x=>`<span class="l">${esc(x.l)}</span><span class="tr"><i style="width:${Math.max(0,Math.min(100,x.w))}%"></i>${x.w2!=null?`<i class="p" style="width:${Math.max(0,Math.min(100,x.w2))}%"></i>`:''}</span><span class="v">${x.v}</span>`).join('')+'</div>'}
 function drawRec(){
   if(ed){drawEditor();return}
+  if(recView==='sum'){drawSum();return}
   const I=info(S.sel);if(!I){$('v-rec').innerHTML='';return}
   const all=recsOf(S.sel,''),cats=[...new Set(all.map(r=>r.cat).filter(Boolean))];
   if(catF&&!cats.includes(catF))catF='';
   const L=recsOf(S.sel,catF),sc=L.filter(hasScore),PT=S.scoreView==='pt';
-  let h=`<div class="rhead"><select id="rsub" aria-label="科目">${active().map(id=>`<option value="${id}" ${id===S.sel?'selected':''}>${esc(info(id).short)}</option>`).join('')}</select>${cats.length?`<select id="catf" aria-label="カテゴリ"><option value="">すべて</option>${cats.map(c=>`<option ${c===catF?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}${sc.length?`<button class="sv" id="sv" aria-label="点数の表示を切り替え">${PT?'点':'%'}</button>`:''}</div>`;
+  let h=`<div class="rhead">${subSel()}${cats.length?`<select id="catf" aria-label="カテゴリ"><option value="">すべて</option>${cats.map(c=>`<option ${c===catF?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}${sc.length?`<button class="sv" id="sv" aria-label="点数の表示を切り替え">${PT?'点':'%'}</button>`:''}</div>`;
   if(sc.length){
     const rate=!PT||new Set(sc.map(r=>+r.max||0)).size>1,M=rate?100:(+sc[0].max||100),unit=rate?'%':'点';
     const val=r=>rate?(+r.score)/(+r.max||100)*100:+r.score;
@@ -831,13 +835,33 @@ function drawRec(){
     h+='</details>';
   }
   if(!L.length)h+='<p class="fn">まだ記録がない。時計で計測して「記録」を押すと残る。</p>';
-  else h+='<div class="ritems">'+[...L].reverse().map(r=>`<button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(r.name||'（名前なし）')}${r.cat||r.partial?`<small>${esc([r.cat,r.partial?'途中':''].filter(Boolean).join('・'))}</small>`:''}</span><b>${hasScore(r)?(PT?esc(r.score)+'<small>/'+esc(r.max)+'</small>':f1((+r.score)/(+r.max||100)*100)+'<small>%</small>'):(r.total?mmss(r.total):'–')}</b></button>`).join('')+'</div>';
+  else h+='<div class="ritems">'+[...L].reverse().map(r=>`<button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(r.name||'（名前なし）')}${r.cat||r.partial||r.rest!=null?`<small>${esc([r.cat,r.partial?'途中':'',r.rest!=null?(r.rest<0?'超過 ':'余り ')+mmss(Math.abs(r.rest)):''].filter(Boolean).join('・'))}</small>`:''}</span><b>${hasScore(r)?(PT?esc(r.score)+'<small>/'+esc(r.max)+'</small>':f1((+r.score)/(+r.max||100)*100)+'<small>%</small>'):(r.total?mmss(r.total):'–')}</b></button>`).join('')+'</div>';
   h+='<div class="ctl"><button class="btn sm" id="newr">＋ 計測せずに記録</button></div>';
   $('v-rec').innerHTML=h;
-  $('rsub').onchange=e=>{S.sel=e.target.value;S.sels[S.set]=S.sel;save();drawHead();drawBar();drawRec()};
+  subSelOn();
   $('newr').onclick=()=>{ed=newRec(S.sel,[]);drawEditor()};
   const sv=$('sv');if(sv)sv.onclick=()=>{S.scoreView=PT?'rate':'pt';save();drawRec()};
   const cf=$('catf');if(cf)cf.onchange=()=>{catF=cf.value;drawRec()};
+  $('v-rec').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=S.recs.find(x=>x.id===b.dataset.r);if(r){ed=clean(r);drawEditor()}});
+}
+const subSel=()=>`<select id="rsub" aria-label="科目">${active().map(id=>`<option value="${id}" ${id===S.sel&&recView!=='sum'?'selected':''}>${esc(info(id).short)}</option>`).join('')}<option value="__sum" ${recView==='sum'?'selected':''}>まとめ（同じ名前）</option></select>`;
+function subSelOn(){$('rsub').onchange=e=>{const v=e.target.value;if(v==='__sum'){recView='sum'}else{recView='';S.sel=v;S.sels[S.set]=S.sel;save();drawHead();drawBar()}drawRec()}}
+/* 同じ名前の記録を科目をまたいでまとめる（例：全科目「2025追試」で保存→合計）。2科目以上ある名前だけ出す */
+function drawSum(){
+  const ord=id=>{const a=active().indexOf(id);return a<0?999:a};
+  const nm0=r=>String(r.name||'').trim(),G={};S.recs.forEach(r=>{const k=nm0(r);if(k)(G[k]=G[k]||[]).push(r)});
+  const cats=Object.keys(G).filter(k=>new Set(G[k].map(r=>r.sub)).size>=2).map(c=>{const rs=G[c];return{c,rs,last:rs.reduce((m,r)=>(r.date||'')>m?r.date:m,'')}}).sort((a,b)=>a.last<b.last?1:a.last>b.last?-1:0);
+  let h=`<div class="rhead">${subSel()}</div>`;
+  if(!cats.length)h+='<p class="fn">2つ以上の科目の記録に同じ名前（例：2025追試）を付けると、ここで合計が出る。</p>';
+  for(const g of cats){
+    const by={};g.rs.forEach(r=>{(by[r.sub]=by[r.sub]||[]).push(r)});
+    const subs=Object.keys(by).sort((a,b)=>ord(a)-ord(b));
+    const pick=subs.map(id=>{const L=by[id].sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:(a.ts||0)-(b.ts||0));return{id,r:L[L.length-1],n:L.length}});
+    const sc=pick.filter(x=>hasScore(x.r)),ts=sc.reduce((a,x)=>a+ +x.r.score,0),tm=sc.reduce((a,x)=>a+(+x.r.max||0),0);
+    h+=`<div class="sumc"><div class="sumh"><b>${esc(g.c)}</b>${sc.length?`<span><b>${f1(ts)}</b><small>/${f1(tm)}</small>　${tm?f1(ts/tm*100)+'%':''}</span>`:''}</div>`;
+    h+='<div class="ritems" style="margin-top:6px">'+pick.map(x=>{const r=x.r,nm=info(r.sub)?info(r.sub).short:(r.subName||r.sub);return`<button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(nm)}${x.n>1?`<small>${x.n}回（最新を合計）</small>`:''}</span><b>${hasScore(r)?esc(r.score)+'<small>/'+esc(r.max)+'</small>':'–'}</b></button>`}).join('')+'</div></div>';
+  }
+  $('v-rec').innerHTML=h;subSelOn();
   $('v-rec').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=S.recs.find(x=>x.id===b.dataset.r);if(r){ed=clean(r);drawEditor()}});
 }
 function autoName(id){const I=info(id),re=new RegExp('^'+I.short.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)$');let n=0;S.recs.forEach(r=>{if(r.sub===id){const m=String(r.name||'').match(re);if(m)n=Math.max(n,+m[1])}});return I.short+(n+1)}
@@ -859,7 +883,7 @@ function drawEditor(){
   <div class="row2"><label class="f">日付<input type="date" id="fd" value="${esc(r.date)}"></label><label class="f">カテゴリ<input id="fc" list="catl" value="${esc(r.cat)}" placeholder="なし"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label></div>
   <div class="row2"><label class="f">点数<input id="fs" type="number" inputmode="decimal" value="${hasScore(r)?esc(r.score):''}"></label><label class="f">満点<input id="fm" type="number" inputmode="decimal" value="${esc(r.max)}"></label></div>
   <details ${anyPart?'open':''}><summary>大問別の点</summary><table><tbody>${(r.parts||[]).map((p,i)=>`<tr><td class="mid">${esc(p.n)}</td><td><input class="num" data-ps="${i}" type="number" inputmode="decimal" value="${p.s!=null?esc(p.s):''}" aria-label="${esc(p.n)}の点"></td><td class="mid">${p.max!=null?'/ '+esc(p.max):''}</td></tr>`).join('')}</tbody></table></details>
-  <details><summary>大問別の時間（分）</summary><table><thead><tr><th>大問</th><th>目標</th><th>実際</th><th>差</th></tr></thead><tbody>${r.times.map((t,i)=>`<tr><td class="mid">${esc(t.n)}</td><td class="mid">${esc(t.plan)}分</td><td><input class="num" data-ts="${i}" type="number" inputmode="decimal" step="0.1" value="${t.sec!=null?(t.sec/60).toFixed(1):''}" aria-label="${esc(t.n)}の実際の分"></td><td class="mid" id="td-${i}">${dif(t.sec,t.plan)}</td></tr>`).join('')}</tbody></table></details>
+  <details ${r.rest!=null?'open':''}><summary>大問別の時間（分）${r.rest!=null?`<small style="color:var(--mut);margin-left:8px">余り ${r.rest<0?'−':''}${mmss(Math.abs(r.rest))}</small>`:''}</summary><table><thead><tr><th>大問</th><th>目標</th><th>実際</th><th>差</th></tr></thead><tbody>${r.times.map((t,i)=>`<tr><td class="mid">${esc(t.n)}</td><td class="mid">${esc(t.plan)}分</td><td><input class="num" data-ts="${i}" type="number" inputmode="decimal" step="0.1" value="${t.sec!=null?(t.sec/60).toFixed(1):''}" aria-label="${esc(t.n)}の実際の分"></td><td class="mid" id="td-${i}">${dif(t.sec,t.plan)}</td></tr>`).join('')}<tr><td class="mid">余り</td><td></td><td><input class="num" id="frest" type="number" inputmode="decimal" step="0.1" value="${r.rest!=null?(r.rest/60).toFixed(1):''}" aria-label="全部の大問が終わったときの余りの分"></td><td class="mid">${r.rest!=null&&r.rest<0?'超過':''}</td></tr></tbody></table></details>
   ${(r.stamps||[]).length?`<details><summary>タイムスタンプ（${r.stamps.length}）</summary><table><tbody>${r.stamps.map((t,i)=>`<tr><td class="mid">${hms(t.at)}<br><small>${mmss(t.sec)}</small></td><td><input data-sn="${i}" value="${esc(t.note)}" placeholder="メモ"></td><td><button class="del" data-sd="${i}" aria-label="削除">×</button></td></tr>`).join('')}</tbody></table></details>`:''}
   <details ${r.memo?'open':''}><summary>メモ</summary><textarea id="fx">${esc(r.memo)}</textarea></details>
   <div class="ctl" style="margin-top:0"><button class="btn main" id="fsave">保存</button><button class="btn" id="fcancel">戻る</button>${r.isNew?'':'<button class="btn" id="fdel">削除</button>'}</div>${r.partial&&r.resume&&info(r.sub)?'<button class="btn main" id="fresume">続きから計測</button>':''}</div>`;
@@ -875,6 +899,7 @@ function drawEditor(){
     q('[data-ts]').forEach(x=>{r.times[+x.dataset.ts].sec=x.value!==''?Math.round(+x.value*60):null});
     q('[data-sn]').forEach(x=>{r.stamps[+x.dataset.sn].note=x.value});
     r.memo=$('fx').value;
+    const rv=$('frest').value;if(rv!=='')r.rest=Math.round(+rv*60);else delete r.rest;
   };
   q('[data-sd]').forEach(b=>b.onclick=()=>{sync();r.stamps.splice(+b.dataset.sd,1);drawEditor()});
   $('fcancel').onclick=()=>{ed=null;drawRec()};
@@ -900,6 +925,7 @@ function openSheet(){
   sh.stamps=(r.stamps||[]).map((ms,i)=>({sec:Math.round(ms/1000),at:info(id).st*60+Math.round(ms/1000),note:(old[i]&&old[i].note)||''}));
   const done=e>=T||(S.lapMode==='lap'&&(r.laps||[]).length>=ps.length);
   sh.partial=!done;sh.real=clean(r.real||[]);if(!base&&sh.real.length){const d=new Date(sh.real[0].s);sh.date=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+  const lp=r.laps||[];if(S.lapMode==='lap'&&lp.length>=ps.length&&lp.length>(r.skip||0))sh.rest=Math.round((T-lp[lp.length-1])/1000);else delete sh.rest;
   sh.resume=done?null:{acc:e,laps:r.laps||[],skip:r.skip||0,from:r.from||0,stamps:r.stamps||[],real:sh.real};
   shCat=sh.cat||'';$('shName').value=sh.name;$('shTitle').textContent=`${base?'記録を更新':'記録する'}（${mmss(sh.total)}${done?'':'・途中'}）`;
   const cats=allCats();
