@@ -30,6 +30,23 @@ html,body{height:100%}
 html,body,button,a,label,select,input{touch-action:manipulation}
 body{-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic",system-ui,sans-serif;overflow:hidden}
+:root{--sa-t:env(safe-area-inset-top);--sa-r:env(safe-area-inset-right);--sa-b:env(safe-area-inset-bottom);--sa-l:env(safe-area-inset-left)}
+/* アプリで回したときは、ノッチやホームバーの余白も回した先の辺に付け替える */
+html[data-rot="180"]{--sa-t:env(safe-area-inset-bottom);--sa-r:env(safe-area-inset-left);--sa-b:env(safe-area-inset-top);--sa-l:env(safe-area-inset-right)}
+html[data-rot="90"]{--sa-t:env(safe-area-inset-right);--sa-r:env(safe-area-inset-bottom);--sa-b:env(safe-area-inset-left);--sa-l:env(safe-area-inset-top)}
+html[data-rot="270"]{--sa-t:env(safe-area-inset-left);--sa-r:env(safe-area-inset-top);--sa-b:env(safe-area-inset-right);--sa-l:env(safe-area-inset-bottom)}
+/* 回しているときはOSの選択画面が逆向きに出るので、アプリ内の選択画面に置きかえる */
+html[data-rot] select,html[data-rot] input[type=time],html[data-rot] input[type=date]{pointer-events:none}
+html[data-rot] :has(>select),html[data-rot] :has(>input[type=time]),html[data-rot] :has(>input[type=date]){cursor:pointer}
+#pkSheet{z-index:24}
+.pkl{display:grid;gap:6px;margin-top:8px}
+.pkl button{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;text-align:left;padding:0 14px;cursor:pointer}
+.pkl button[aria-pressed=true]{background:var(--a2);border-color:var(--a);font-weight:700}
+.pkl button:disabled{opacity:.4}
+.pkv{font:700 30px "BIZ UDGothic",monospace;text-align:center;margin:10px 0 4px}
+.pkr{display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px}
+.pkr span{width:2.5em;text-align:center;color:var(--mut);font-size:14px}
+.pkr .btn{min-width:56px;flex:none}
 .app{display:flex;flex-direction:column;height:var(--H,100dvh)}
 html[data-rot] body{position:fixed;top:0;left:0;width:var(--W);height:var(--H)}
 html[data-rot="180"] body{transform:rotate(180deg)}
@@ -77,7 +94,7 @@ html.ot body::after{content:'';position:fixed;inset:0;pointer-events:none;z-inde
 .btn[hidden]{display:none}
 /* メニュー */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
-.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;border-top:1px solid var(--line);background:var(--panel);padding:0 4px env(safe-area-inset-bottom)}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;border-top:1px solid var(--line);background:var(--panel);padding:0 4px var(--sa-b)}
 .tb{display:grid;justify-items:center;gap:1px;padding:6px 0 7px;font:inherit;font-size:11px;color:var(--mut);background:none;border:0;min-height:56px;cursor:pointer}
 .tb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -91,7 +108,7 @@ html.ot body::after{content:'';position:fixed;inset:0;pointer-events:none;z-inde
 .pick select{appearance:none;-webkit-appearance:none;border:0;background:none;font:700 17px "BIZ UDPGothic",sans-serif;color:var(--ink);min-height:30px;padding:0 22px 0 0;width:auto;max-width:100%;cursor:pointer}
 .selw{position:relative;justify-self:start;max-width:100%}.selw::after{content:"";position:absolute;right:5px;top:8px;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);pointer-events:none}
 .pick small{font-size:12px;color:var(--mut);white-space:nowrap}
-.top{padding:env(safe-area-inset-top) 14px 0;height:calc(52px + env(safe-area-inset-top))}
+.top{padding:var(--sa-t) 14px 0;height:calc(52px + var(--sa-t))}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .srow b{font-size:16px}.srow small{color:var(--mut);font-size:13px;white-space:nowrap}
 .srow[aria-current=true]{border-color:var(--a);background:var(--a2)}
@@ -121,7 +138,7 @@ html.ot body::after{content:'';position:fixed;inset:0;pointer-events:none;z-inde
 .drow{display:flex;gap:6px;margin:4px 8px}
 .drow .btn{flex:1}
 /* シート・トースト */
-.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px max(4vw,16px) calc(16px + env(safe-area-inset-bottom));z-index:22;transform:translateY(105%);transition:transform .22s ease;max-width:560px;margin:0 auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px max(4vw,16px) calc(16px + var(--sa-b));z-index:22;transform:translateY(105%);transition:transform .22s ease;max-width:560px;margin:0 auto}
 .sheet{max-height:calc(var(--H,100dvh)*.88);overflow-y:auto;overscroll-behavior:contain}
 .sheet.on{transform:none}
 .now .lim b.over{color:var(--red)}
@@ -218,13 +235,13 @@ details[open]>summary::before{transform:rotate(45deg)}
 .form{display:grid;gap:12px}
 /* 横向き（html.land はJSで付ける） */
 html.land .app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-html.land .top{grid-column:2;grid-row:1;height:46px;padding:0 max(14px,env(safe-area-inset-right)) 0 14px}
+html.land .top{grid-column:2;grid-row:1;height:46px;padding:0 max(14px,var(--sa-r)) 0 14px}
 html.land main{grid-column:2;grid-row:2}
-html.land .tabbar{grid-column:1;grid-row:1/-1;grid-template-columns:none;grid-auto-rows:1fr;align-items:center;width:calc(72px + env(safe-area-inset-left));padding:4px 0 env(safe-area-inset-bottom) env(safe-area-inset-left);border-top:0;border-right:1px solid var(--line)}
+html.land .tabbar{grid-column:1;grid-row:1/-1;grid-template-columns:none;grid-auto-rows:1fr;align-items:center;width:calc(72px + var(--sa-l));padding:4px 0 var(--sa-b) var(--sa-l);border-top:0;border-right:1px solid var(--line)}
 html.land .tb{min-height:0;padding:4px 0}
 html.land .tb.center .orb{margin-top:0;width:48px;height:48px}
-html.land .pad{padding-right:max(14px,env(safe-area-inset-right))}
-html.land #v-clock{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,42%);grid-template-rows:1fr auto auto auto auto auto 1fr;column-gap:18px;padding:8px max(14px,env(safe-area-inset-right)) 8px 10px}
+html.land .pad{padding-right:max(14px,var(--sa-r))}
+html.land #v-clock{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,42%);grid-template-rows:1fr auto auto auto auto auto 1fr;column-gap:18px;padding:8px max(14px,var(--sa-r)) 8px 10px}
 html.land #v-clock>*{grid-column:2}
 html.land #v-clock .facearea,html.land #v-clock.dig .big{grid-column:1;grid-row:1/-1;margin:0}
 html.land #v-clock .bar{grid-row:2;margin:0 0 10px}
@@ -331,6 +348,7 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
   <p class="dh">ずれの調整</p>
   <div class="ctl" style="margin-top:0"><button class="btn sm" id="m1">−1分</button><button class="btn sm" id="p1">＋1分</button><button class="btn sm" id="rst">最初に戻す</button></div>
 </div>
+<div class="sheet" id="pkSheet" role="dialog" aria-labelledby="pkTitle"><h3 id="pkTitle"></h3><div id="pkBody"></div></div>
 <div class="sheet" id="cfSheet" role="alertdialog" aria-labelledby="cfTitle">
   <h3 id="cfTitle"></h3>
   <div class="ctl" style="margin-top:4px"><button class="btn" id="cfYes" style="flex:1">はい</button><button class="btn main" id="cfNo">いいえ</button></div>
@@ -893,6 +911,38 @@ const closeSheet=()=>{document.querySelectorAll('.sheet').forEach(x=>x.classList
 $('shCats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;shCat=shCat===b.dataset.c?'':b.dataset.c;$('shCats').querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===shCat))});
 $('shSave').onclick=()=>{if(!sh)return;sh.name=$('shName').value.trim()||sh.name;sh.cat=shCat;const id=sh.sub;const part=sh.partial;storeRec(sh);delete S.runs[id];save();closeSheet();ctl();tick();toast(part?'途中まで保存した。記録から続きができる':'保存した')};
 $('shCancel').onclick=closeSheet;
+
+
+/* ---------- 回しているときの選択画面（select・時刻・日付） ---------- */
+let pkEl=null;
+function pkClose(){$('pkSheet').classList.remove('on');pkEl=null;if(!document.querySelector('.sheet.on'))document.body.classList.remove('sheet-open')}
+function pkSet(v){const el=pkEl;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));pkClose()}
+function pkLabel(el){const l=el.closest('label');return el.getAttribute('aria-label')||(l?l.textContent.trim():'')}
+function pkOpen(el){
+  pkEl=el;$('pkTitle').textContent=pkLabel(el);const B=$('pkBody');
+  if(el.tagName==='SELECT'){
+    B.innerHTML='<div class="pkl">'+[...el.options].map((o,i)=>`<button data-i="${i}" aria-pressed="${o.selected}" ${o.disabled?'disabled':''}>${esc(o.textContent)}</button>`).join('')+'</div>';
+    B.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pkSet(el.options[+b.dataset.i].value));
+  }else{
+    const time=el.type==='time';let v;
+    if(time){const [h,m]=(el.value||'00:00').split(':').map(Number);v=h*60+m}else{v=el.value?new Date(el.value+'T00:00'):new Date()}
+    const out=()=>time?p2(Math.floor(v/60))+':'+p2(v%60):v.getFullYear()+'-'+p2(v.getMonth()+1)+'-'+p2(v.getDate());
+    const show=()=>{$('pkv').textContent=time?out():`${v.getFullYear()}/${v.getMonth()+1}/${v.getDate()}（${'日月火水木金土'[v.getDay()]}）`};
+    const row=(lab,ds)=>`<div class="pkr"><span>${lab}</span>${ds.map(d=>`<button class="btn sm" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)%60===0&&time&&Math.abs(d)>=60?Math.abs(d)/60:Math.abs(d)}</button>`).join('')}</div>`;
+    B.innerHTML=`<p class="pkv" id="pkv"></p>`+(time?row('時',[-60,60])+row('分',[-10,-1,1,10]):row('日',[-1,1])+row('月',['m-1','m1']))+`<div class="ctl" style="margin-top:12px"><button class="btn" id="pkNo">やめる</button><button class="btn main" id="pkOk" style="flex:1">決定</button></div>`;
+    B.querySelectorAll('[data-d]').forEach(b=>{const d=b.dataset.d;if(d[0]==='m')b.textContent=(d[1]==='-'?'−':'+')+'1';b.onclick=()=>{
+      if(time)v=((v+ +d)%1440+1440)%1440;else if(d[0]==='m'){v=new Date(v);v.setMonth(v.getMonth()+(d[1]==='-'?-1:1))}else{v=new Date(v);v.setDate(v.getDate()+ +d)}show()}});
+    show();$('pkNo').onclick=pkClose;$('pkOk').onclick=()=>pkSet(out());
+  }
+  $('pkSheet').classList.add('on');document.body.classList.add('sheet-open');
+}
+document.addEventListener('click',e=>{
+  if(!document.documentElement.dataset.rot)return;
+  const x=e.clientX,y=e.clientY;
+  const el=[...document.querySelectorAll('select,input[type=time],input[type=date]')].find(n=>{if(n.disabled||!n.offsetParent)return false;const r=n.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
+  const lb=!el&&e.target.closest&&e.target.closest('label'),el2=el||(lb&&lb.querySelector('select,input[type=time],input[type=date]'));
+  if(!el2||el2.disabled)return;e.preventDefault();e.stopPropagation();pkOpen(el2);
+},true);
 
 /* ---------- 詳細設定（途中から） ---------- */
 function setPos(ms){
