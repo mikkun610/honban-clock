@@ -36,8 +36,8 @@ html[data-rot="180"]{--sa-t:env(safe-area-inset-bottom);--sa-r:env(safe-area-ins
 html[data-rot="90"]{--sa-t:env(safe-area-inset-right);--sa-r:env(safe-area-inset-bottom);--sa-b:env(safe-area-inset-left);--sa-l:env(safe-area-inset-top)}
 html[data-rot="270"]{--sa-t:env(safe-area-inset-left);--sa-r:env(safe-area-inset-top);--sa-b:env(safe-area-inset-right);--sa-l:env(safe-area-inset-bottom)}
 /* 回しているときはOSの選択画面が逆向きに出るので、アプリ内の選択画面に置きかえる */
-html[data-rot] select,html[data-rot] input[type=time],html[data-rot] input[type=date]{pointer-events:none}
-html[data-rot] :has(>select),html[data-rot] :has(>input[type=time]),html[data-rot] :has(>input[type=date]){cursor:pointer}
+select,html[data-rot] input[type=time],html[data-rot] input[type=date]{pointer-events:none}
+html :has(>select),html[data-rot] :has(>input[type=time]),html[data-rot] :has(>input[type=date]){cursor:pointer}
 #pkSheet{z-index:24}
 .pkl{display:grid;gap:6px;margin-top:8px}
 .pkl button{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;text-align:left;padding:0 14px;cursor:pointer}
@@ -936,11 +936,12 @@ function pkOpen(el){
   }
   $('pkSheet').classList.add('on');document.body.classList.add('sheet-open');
 }
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'&&(e.key==='Enter'||e.key===' '||e.key==='ArrowDown')){e.preventDefault();pkOpen(e.target)}});
 document.addEventListener('click',e=>{
-  if(!document.documentElement.dataset.rot)return;
+  const rot=!!document.documentElement.dataset.rot,q=rot?'select,input[type=time],input[type=date]':'select';
   const x=e.clientX,y=e.clientY;
-  const el=[...document.querySelectorAll('select,input[type=time],input[type=date]')].find(n=>{if(n.disabled||!n.offsetParent)return false;const r=n.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
-  const lb=!el&&e.target.closest&&e.target.closest('label'),el2=el||(lb&&lb.querySelector('select,input[type=time],input[type=date]'));
+  const el=[...document.querySelectorAll(q)].find(n=>{if(n.disabled||!n.offsetParent)return false;const r=n.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
+  const lb=!el&&e.target.closest&&e.target.closest('label'),el2=el||(lb&&lb.querySelector(q));
   if(!el2||el2.disabled)return;e.preventDefault();e.stopPropagation();pkOpen(el2);
 },true);
 
