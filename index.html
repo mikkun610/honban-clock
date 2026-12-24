@@ -161,7 +161,7 @@ html.ot body::after{content:'';position:fixed;inset:0;pointer-events:none;z-inde
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;width:100%}
 textarea{padding:8px 10px;min-height:72px;resize:vertical}
 label.f{font-size:13px;color:var(--mut);display:grid;gap:3px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
 input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;height:44px;display:flex;align-items:center;text-align:left}
 input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -334,8 +334,7 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
 <div class="sheet" id="sheet" role="dialog" aria-label="記録を保存">
   <h3 id="shTitle">記録する</h3>
   <div class="form">
-    <label class="f">名前<input id="shName"></label>
-    <label class="f">セット<select id="shG"></select></label>
+    <div class="row2"><label class="f">名前<input id="shName"></label><label class="f">セット<select id="shG"></select></label></div>
     <label class="f" id="shGnw" hidden>セットの名前<input id="shGn"></label>
     <div id="shCats"></div>
     <div class="ctl" style="margin-top:0"><button class="btn main" id="shSave">保存</button><button class="btn" id="shCancel">やめる</button></div>
@@ -850,7 +849,7 @@ function drawRec(){
   const all=recsOf(sid,''),cats=[...new Set(all.map(r=>r.cat).filter(Boolean))];
   if(catF&&!cats.includes(catF))catF='';
   const L=recsOf(sid,catF),sc=L.filter(r=>hasScore(r)&&!r.ex),PT=S.scoreView==='pt';
-  let h=`<div class="rhead">${subSel()}${cats.length?`<select id="catf" aria-label="カテゴリ"><option value="">すべて</option>${cats.map(c=>`<option ${c===catF?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}${sc.length?`<button class="sv" id="sv" aria-label="点数の表示を切り替え">${PT?'点':'%'}</button>`:''}</div>`;
+  let h=`<div class="rhead">${subSel()}${cats.length?`<select id="catf" aria-label="教材"><option value="">全教材</option>${cats.map(c=>`<option ${c===catF?'selected':''}>${esc(c)}</option>`).join('')}</select>`:''}${sc.length?`<button class="sv" id="sv" aria-label="点数の表示を切り替え">${PT?'点':'%'}</button>`:''}</div>`;
   h+=grpBanner();
   if(sc.length){
     const rate=!PT||new Set(sc.map(r=>+r.max||0)).size>1,M=rate?100:(+sc[0].max||100),unit=rate?'%':'点';
@@ -867,12 +866,12 @@ function drawRec(){
     const tk=Object.keys(tm);
     if(tk.length){const mx=Math.max(...tk.map(n=>Math.max(tm[n].s/tm[n].k,tm[n].p*60)))||1;h+=`<h2>大問別の時間（目標との差の平均）</h2>`+hbars(tk.map(n=>({l:n,w:tm[n].s/tm[n].k/mx*100,w2:tm[n].p*60/mx*100,v:dif(tm[n].s/tm[n].k,tm[n].p)})),`<p class="leg"><i style="background:var(--s1);margin-left:0"></i>実際<i style="background:var(--s2)"></i>予定</p>`)}
     const allSc=all.filter(r=>hasScore(r)&&!r.ex),cs=[...new Set(allSc.map(r=>r.cat||'（なし）'))];
-    if(cs.length>1&&!catF){const vv=c=>{const a=allSc.filter(r=>(r.cat||'（なし）')===c).map(r=>(+r.score)/(+r.max||100)*100);return a.reduce((x,y)=>x+y,0)/a.length};h+=`<h2>カテゴリ別の平均得点率</h2>`+hbars(cs.map(c=>({l:c,w:vv(c),v:f1(vv(c))+'%'})))}
+    if(cs.length>1&&!catF){const vv=c=>{const a=allSc.filter(r=>(r.cat||'（なし）')===c).map(r=>(+r.score)/(+r.max||100)*100);return a.reduce((x,y)=>x+y,0)/a.length};h+=`<h2>教材別の平均得点率</h2>`+hbars(cs.map(c=>({l:c,w:vv(c),v:f1(vv(c))+'%'})))}
     if(sc.length>=3){const bins=Array(10).fill(0);v.forEach(x=>{bins[Math.min(9,Math.floor((x/M*100)/10))]++});const mb=Math.max(...bins)||1,f0=bins.findIndex(c=>c>0);h+=`<h2>点数の分布（得点率10%ごと）</h2>`+hbars(bins.map((c,i)=>({l:`${i*10}〜${i===9?100:i*10+9}%`,w:c/mb*100,v:c+'回'})).filter((x,i)=>i>=f0))}
     h+='</details>';
   }
   if(!L.length)h+=I.noclk?'<p class="fn">まだ記録がない。</p>':'<p class="fn">まだ記録がない。時計で計測して「記録」を押すと残る。</p>';
-  else h+='<div class="ritems">'+[...L].reverse().map(r=>`<div class="rrow"><button class="ck" data-x="${esc(r.id)}" aria-pressed="${!r.ex}" aria-label="分析に入れる"></button><button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(r.name||'（名前なし）')}${r.cat||r.partial||r.rest!=null?`<small>${esc([r.cat,r.partial?'途中':'',r.rest!=null?(r.rest<0?'超過 ':'余り ')+mmss(Math.abs(r.rest)):''].filter(Boolean).join('・'))}</small>`:''}</span><b>${hasScore(r)?(PT?esc(r.score)+'<small>/'+esc(r.max)+'</small>':f1((+r.score)/(+r.max||100)*100)+'<small>%</small>'):(r.total?mmss(r.total):'–')}</b></button></div>`).join('')+'</div>';
+  else h+='<div class="ritems">'+[...L].reverse().map(r=>`<div class="rrow"><button class="ck" data-x="${esc(r.id)}" aria-pressed="${!r.ex}" aria-label="分析に入れる"></button><button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(r.name||'（名前なし）')}${r.cat||r.partial||r.rest!=null||gNameOf(r)?`<small>${esc([gNameOf(r),r.cat,r.partial?'途中':'',r.rest!=null?(r.rest<0?'超過 ':'余り ')+mmss(Math.abs(r.rest)):''].filter(Boolean).join('・'))}</small>`:''}</span><b>${hasScore(r)?(PT?esc(r.score)+'<small>/'+esc(r.max)+'</small>':f1((+r.score)/(+r.max||100)*100)+'<small>%</small>'):(r.total?mmss(r.total):'–')}</b></button></div>`).join('')+'</div>';
   h+='<div class="ctl"><button class="btn sm" id="newr">'+(I.noclk?'＋ 点を記録':'＋ 計測せずに記録')+'</button></div>';
   $('v-rec').innerHTML=h;
   subSelOn();grpBannerOn();
@@ -902,6 +901,8 @@ function grpOpts(r,none){const I=info(r.sub),cur=grpOf(r.id);
 function setGroup(r,to,name){const cur=grpOf(r.id);if((cur?cur.id:'')===to)return;unGroup(r.id);
   if(to==='__new'){const I=info(r.sub),set=I?I.set:S.set;S.groups.push({id:'g'+Date.now().toString(36),set,name:name||nextGName(set),recs:[r.id]})}
   else if(to){const g=S.groups.find(x=>x.id===to);if(g)putInGroup(g,r)}save()}
+/* 一覧で記録の下に出すセット名（記録名と同じなら出さない） */
+const gNameOf=r=>{const g=grpOf(r.id),n=g?gLabel(g):'';return n===String(r.name||'').trim()?'':n};
 function unGroup(rid){S.groups.forEach(g=>{g.recs=g.recs.filter(x=>x!==rid)});S.groups=S.groups.filter(g=>g.recs.length)}
 function putInGroup(g,r){g.recs=g.recs.filter(x=>{const o=recById(x);return o&&o.sub!==r.sub&&x!==r.id});g.recs.push(r.id)}
 /* 候補：各科目の新しい方から2回分のうち、まだまとめていないもの（まとめないと決めたものは除く） */
@@ -1019,15 +1020,14 @@ function drawEditor(){
   if(!nc&&(!r.times||!r.times.length))r.times=plan(r.sub).secs.map(x=>({n:x.n,plan:+x.m||0,sec:null}));
   const anyPart=(r.parts||[]).some(p=>p.s!=null&&p.s!=='');
   let h=`<div class="form">
-  <label class="f">名前<input id="fn" value="${esc(r.name)}"></label>
+  <div class="row2"><label class="f">名前<input id="fn" value="${esc(r.name)}"></label><label class="f">セット<select id="fg">${grpOpts(r,'なし')}</select></label></div>
+  <label class="f" id="fgnw" hidden>セットの名前<input id="fgn" placeholder="${nextGName(info(r.sub)?info(r.sub).set:S.set)}"></label>
   ${(r.real||[]).length?`<p class="fn" style="margin:0">計測した時刻：${esc(realText(r.real))}</p>`:''}
-  <div class="row2"><label class="f">日付<input type="date" id="fd" value="${esc(r.date)}"></label><label class="f">カテゴリ<input id="fc" list="catl" value="${esc(r.cat)}" placeholder="なし"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label></div>
+  <div class="row2"><label class="f">日付<input type="date" id="fd" value="${esc(r.date)}"></label><label class="f">教材<input id="fc" list="catl" value="${esc(r.cat)}" placeholder="なし"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label></div>
   <div class="row2"><label class="f">点数<input id="fs" type="number" inputmode="decimal" value="${hasScore(r)?esc(r.score):''}"></label><label class="f">満点<input id="fm" type="number" inputmode="decimal" value="${esc(r.max)}"></label></div>
   <details ${anyPart?'open':''}><summary>大問別の点</summary><table><tbody>${(r.parts||[]).map((p,i)=>`<tr><td class="mid">${esc(p.n)}</td><td><input class="num" data-ps="${i}" type="number" inputmode="decimal" value="${p.s!=null?esc(p.s):''}" aria-label="${esc(p.n)}の点"></td><td class="mid">${p.max!=null?'/ '+esc(p.max):''}</td></tr>`).join('')}</tbody></table></details>
   ${nc?'':`<details ${r.rest!=null?'open':''}><summary>大問別の時間（分）${r.rest!=null?`<small style="color:var(--mut);margin-left:8px">余り ${r.rest<0?'−':''}${mmss(Math.abs(r.rest))}</small>`:''}</summary><table><thead><tr><th>大問</th><th>目標</th><th>実際</th><th>差</th></tr></thead><tbody>${r.times.map((t,i)=>`<tr><td class="mid">${esc(t.n)}</td><td class="mid">${esc(t.plan)}分</td><td><input class="num" data-ts="${i}" type="number" inputmode="decimal" step="0.1" value="${t.sec!=null?(t.sec/60).toFixed(1):''}" aria-label="${esc(t.n)}の実際の分"></td><td class="mid" id="td-${i}">${dif(t.sec,t.plan)}</td></tr>`).join('')}<tr><td class="mid">余り</td><td></td><td><input class="num" id="frest" type="number" inputmode="decimal" step="0.1" value="${r.rest!=null?(r.rest/60).toFixed(1):''}" aria-label="全部の大問が終わったときの余りの分"></td><td class="mid">${r.rest!=null&&r.rest<0?'超過':''}</td></tr></tbody></table></details>`}
   ${(r.stamps||[]).length?`<details><summary>タイムスタンプ（${r.stamps.length}）</summary><table><tbody>${r.stamps.map((t,i)=>`<tr><td class="mid">${hms(t.at)}<br><small>${mmss(t.sec)}</small></td><td><input data-sn="${i}" value="${esc(t.note)}" placeholder="メモ"></td><td><button class="del" data-sd="${i}" aria-label="削除">×</button></td></tr>`).join('')}</tbody></table></details>`:''}
-  <label class="f">セット<select id="fg">${grpOpts(r,'なし')}</select></label>
-  <label class="f" id="fgnw" hidden>セットの名前<input id="fgn" placeholder="${nextGName(info(r.sub)?info(r.sub).set:S.set)}"></label>
   <details ${r.memo?'open':''}><summary>メモ</summary><textarea id="fx">${esc(r.memo)}</textarea></details>
   <div class="ctl" style="margin-top:0"><button class="btn main" id="fsave">保存</button><button class="btn" id="fcancel">戻る</button>${r.isNew?'':'<button class="btn" id="fdel">削除</button>'}</div>${r.partial&&r.resume&&info(r.sub)?'<button class="btn main" id="fresume">続きから計測</button>':''}</div>`;
   $('v-rec').innerHTML=h;$('main').scrollTop=0;
@@ -1074,7 +1074,7 @@ function openSheet(){
   shCat=sh.cat||'';$('shName').value=sh.name;$('shTitle').textContent=`${base?'記録を更新':'記録する'}（${mmss(sh.total)}${done?'':'・途中'}）`;
   $('shG').innerHTML=grpOpts(sh,'あとで決める');$('shGn').value='';$('shGn').placeholder=nextGName(info(id).set);$('shGnw').hidden=true;
   const cats=allCats();
-  $('shCats').innerHTML=cats.length?'<p class="fl">カテゴリ</p><div class="tags" role="group" aria-label="カテゴリ">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="${c===shCat}">${esc(c)}</button>`).join('')+'</div>':'';
+  $('shCats').innerHTML=cats.length?'<p class="fl">教材</p><div class="tags" role="group" aria-label="教材">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="${c===shCat}">${esc(c)}</button>`).join('')+'</div>':'';
   $('sheet').classList.add('on');document.body.classList.add('sheet-open');
 }
 function ask(msg,yes){$('cfTitle').textContent=msg;$('cfYes').onclick=()=>{closeSheet();yes()};$('cfNo').onclick=closeSheet;$('cfSheet').classList.add('on');document.body.classList.add('sheet-open')}
