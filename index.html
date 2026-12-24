@@ -234,6 +234,8 @@ details[open]>summary::before{transform:rotate(45deg)}
 .gban{display:grid;gap:2px;width:100%;text-align:left;font:inherit;font-weight:700;color:var(--a);background:var(--a2);border:1.5px solid var(--a);border-radius:12px;padding:10px 14px;margin-bottom:12px;cursor:pointer}
 .gban small{font-weight:400;color:var(--mut);font-size:12px}
 .gsub .tags{display:grid;grid-template-columns:1fr 1fr}.gsub .tag{display:grid;gap:2px;min-width:0;text-align:left;padding:7px 12px;border-radius:10px;font-size:15px}.gsub .tag span{overflow-wrap:anywhere}.gsub .tag small{color:var(--mut);font-size:12px}
+.gnm{display:flex;align-items:center;gap:6px;min-width:0;min-height:36px;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.gnm b{font-size:16px;overflow-wrap:anywhere}.gnm svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linejoin:round}
+.fl{margin:0 0 6px;font-size:13px;color:var(--mut)}
 .gsub{margin:10px 0}.gsub b{display:block;margin-bottom:4px}
 .sumc{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
 .sumh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -333,6 +335,8 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
   <h3 id="shTitle">記録する</h3>
   <div class="form">
     <label class="f">名前<input id="shName"></label>
+    <label class="f">セット<select id="shG"></select></label>
+    <label class="f" id="shGnw" hidden>セットの名前<input id="shGn" placeholder="空なら日付"></label>
     <div id="shCats"></div>
     <div class="ctl" style="margin-top:0"><button class="btn main" id="shSave">保存</button><button class="btn" id="shCancel">やめる</button></div>
   </div>
@@ -361,6 +365,10 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
   <div class="ctl" style="margin-top:0"><button class="btn sm" id="m1">−1分</button><button class="btn sm" id="p1">＋1分</button><button class="btn sm" id="rst">最初に戻す</button></div>
 </div>
 <div class="sheet" id="pkSheet" role="dialog" aria-labelledby="pkTitle"><h3 id="pkTitle"></h3><div id="pkBody"></div></div>
+<div class="sheet" id="nmSheet" role="dialog" aria-labelledby="nmTitle">
+  <h3 id="nmTitle">セットの名前</h3>
+  <div class="form"><input id="nmIn" aria-label="セットの名前" placeholder="空なら日付"><div class="ctl" style="margin-top:0"><button class="btn main" id="nmOk">保存</button><button class="btn" id="nmNo">やめる</button></div></div>
+</div>
 <div class="sheet" id="cfSheet" role="alertdialog" aria-labelledby="cfTitle">
   <h3 id="cfTitle"></h3>
   <div class="ctl" style="margin-top:4px"><button class="btn" id="cfYes" style="flex:1">はい</button><button class="btn main" id="cfNo">いいえ</button></div>
@@ -465,7 +473,7 @@ async function delRec(id){if(!cloud)return;try{await cloud.rc.doc(id).delete()}c
 })();
 
 /* ---------- セット・科目 ---------- */
-const setName=id=>SETS[id]?SETS[id].name:((S.csets.find(c=>c.id===id)||{}).name||'セット');
+const setName=id=>SETS[id]?SETS[id].name:((S.csets.find(c=>c.id===id)||{}).name||'試験');
 const dayLabel=I=>I.day===3?'':(SETS[I.set]&&SETS[I.set].days[I.day])||'';
 const inGrp=g=>CAT.filter(c=>c.g===g&&S.setup.on[c.id]).map(c=>c.id);
 function grpStart(id,g){const ch=inGrp(g);if(ch.length<2)return 640;const f=ch.includes(S.setup.first[g])?S.setup.first[g]:ch[0];return id===f?570:640}
@@ -547,7 +555,7 @@ function drawHead(){
   }
   if(S.tab==='rec'){
     const R=info(ed?ed.sub:recSub||S.sel),v=ed?'':recView;
-    $('hsub').textContent='記録・'+(v==='conv'?'換算':v?'まとめ':R?R.short:'');
+    $('hsub').textContent='記録・'+(v==='conv'?'換算':v?'セット':R?R.short:'');
     $('hmeta').textContent=v||!R?setName(S.set):`${setName(R.set)}　${dayLabel(R)}${R.noclk?'':`　${hm(R.st)}–${hm(R.st+R.min)}`}`;
     return;
   }
@@ -747,8 +755,8 @@ function drawList(){
 function drawSubj(){
   if(subjEdit){drawSetup();return}
   const rid=runningId(),A=active();
-  const sets=[...Object.keys(SETS).map(k=>[k,SETS[k].name]),...S.csets.map(c=>[c.id,c.name||'セット'])];
-  let h=`<div class="tags" style="margin-bottom:14px">${sets.map(([k,n])=>`<button class="tag" data-set="${k}" aria-pressed="${k===S.set}" ${rid&&k!==S.set?'disabled':''}>${esc(n)}</button>`).join('')}<button class="tag" id="newset">＋ セット</button></div>`;
+  const sets=[...Object.keys(SETS).map(k=>[k,SETS[k].name]),...S.csets.map(c=>[c.id,c.name||'試験'])];
+  let h=`<div class="tags" style="margin-bottom:14px">${sets.map(([k,n])=>`<button class="tag" data-set="${k}" aria-pressed="${k===S.set}" ${rid&&k!==S.set?'disabled':''}>${esc(n)}</button>`).join('')}<button class="tag" id="newset">＋ 試験</button></div>`;
   h+='<div class="slist">'+(A.map(id=>{const i=info(id),r=runOf(id);return`<button class="srow" data-sub="${id}" aria-current="${id===S.sel}" ${rid&&id!==rid?'disabled':''}><b>${esc(i.short)}</b><small>${r&&r.t0?'計測中':r&&r.acc>0&&!r.fresh?'途中':(i.day===3?'':esc(dayLabel(i))+' ')+hm(i.st)+'–'+hm(i.st+i.min)}</small></button>`}).join('')||'<p class="fn">まだ科目がない。</p>')+'</div>';
   h+='<div class="ctl">';
   if(S.set==='kyote')h+='<button class="btn sm" id="editK">共テの科目を選ぶ</button>';
@@ -756,16 +764,16 @@ function drawSubj(){
   const cu=info(S.sel);if(cu&&cu.u)h+=`<button class="btn sm" id="delc">「${esc(cu.short)}」を削除</button>`;
   h+='</div>';
   const cs=S.csets.find(c=>c.id===S.set);
-  if(cs)h+=`<h2>このセット</h2><label class="f">名前<input id="csn" value="${esc(cs.name)}"></label><div class="ctl"><button class="btn sm" id="delset">セットを削除</button></div>`;
+  if(cs)h+=`<h2>この試験</h2><label class="f">名前<input id="csn" value="${esc(cs.name)}"></label><div class="ctl"><button class="btn sm" id="delset">試験を削除</button></div>`;
   $('v-subj').innerHTML=h;
   const q=s=>$('v-subj').querySelectorAll(s);
   q('[data-set]').forEach(b=>b.onclick=()=>{if(b.disabled)return;S.set=b.dataset.set;S.sel=null;fixSel();save();drawHead();drawBar();drawSubj()});
   q('[data-sub]').forEach(b=>b.onclick=()=>{if(b.disabled)return;S.sel=b.dataset.sub;S.sels[S.set]=S.sel;save();setTab('clock')});
-  $('newset').onclick=()=>{const c={id:'s'+Date.now().toString(36),name:'セット'+(S.csets.length+1)};S.csets.push(c);S.set=c.id;S.sel=null;fixSel();save();drawHead();drawBar();drawSubj();const n=$('csn');if(n){n.focus();n.select()}};
+  $('newset').onclick=()=>{const c={id:'s'+Date.now().toString(36),name:'試験'+(S.csets.length+1)};S.csets.push(c);S.set=c.id;S.sel=null;fixSel();save();drawHead();drawBar();drawSubj();const n=$('csn');if(n){n.focus();n.select()}};
   if($('editK'))$('editK').onclick=()=>{subjEdit=true;drawSubj()};
   $('addc').onclick=()=>{const u={id:'c'+Date.now(),set:S.set,name:'自作科目',start:'09:00',min:60};S.custom.push(u);S.sel=u.id;S.s2='plan';save();setTab('plan');const n=$('cn');if(n){n.focus();n.select()}};
   if($('delc'))arm($('delc'),'もう一度押すと削除',()=>{const id=S.sel;S.custom=S.custom.filter(u=>u.id!==id);delete S.plans[id];delete S.runs[id];S.sel=null;fixSel();save();drawHead();drawBar();drawSubj()});
-  if(cs){$('csn').oninput=e=>{cs.name=e.target.value;save();drawHead();$('v-subj').querySelector(`[data-set="${cs.id}"]`).textContent=cs.name||'セット'};
+  if(cs){$('csn').oninput=e=>{cs.name=e.target.value;save();drawHead();$('v-subj').querySelector(`[data-set="${cs.id}"]`).textContent=cs.name||'試験'};
     arm($('delset'),'もう一度押すと削除（中の自作科目も消える）',()=>{S.custom.filter(u=>u.set===cs.id).forEach(u=>{delete S.plans[u.id];delete S.runs[u.id]});S.custom=S.custom.filter(u=>u.set!==cs.id);S.csets=S.csets.filter(c=>c!==cs);S.set='kyote';S.sel=null;fixSel();save();drawHead();drawBar();drawSubj()})}
 }
 function drawSetup(){
@@ -874,7 +882,7 @@ function drawRec(){
   const cf=$('catf');if(cf)cf.onchange=()=>{catF=cf.value;drawRec()};
   $('v-rec').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=S.recs.find(x=>x.id===b.dataset.r);if(r){ed=clean(r);drawEditor();drawHead()}});
 }
-const subSel=()=>`<select id="rsub" aria-label="科目">${activeIn(S.set).map(id=>`<option value="${id}" ${id===(recSub||S.sel)&&!recView?'selected':''}>${esc(info(id).short)}</option>`).join('')}<option value="__sum" ${recView==='sum'?'selected':''}>まとめ（合計）</option></select>`;
+const subSel=()=>`<select id="rsub" aria-label="科目">${activeIn(S.set).map(id=>`<option value="${id}" ${id===(recSub||S.sel)&&!recView?'selected':''}>${esc(info(id).short)}</option>`).join('')}<option value="__sum" ${recView==='sum'?'selected':''}>セット（合計）</option></select>`;
 function subSelOn(){$('rsub').onchange=e=>{const v=e.target.value;if(v==='__sum'){recView='sum'}else{recView='';if(info(v).noclk)recSub=v;else{recSub='';S.sel=v;S.sels[S.set]=S.sel;save();drawBar()}}drawRec()}}
 
 /* ---------- まとめ（同じ回に解いた各科目の記録を1つにする） ---------- */
@@ -884,7 +892,14 @@ const gRecs=g=>g.recs.map(recById).filter(Boolean);
 const grpOf=rid=>S.groups.find(g=>g.recs.includes(rid));
 function gLast(g){const L=gRecs(g).sort(byTime);return L[L.length-1]||{}}
 const groupsIn=set=>S.groups.filter(g=>g.set===set&&gRecs(g).length).sort((a,b)=>byTime(gLast(a),gLast(b)));
-function gLabel(g){const L=groupsIn(g.set),d=gLast(g).date,same=L.filter(x=>gLast(x).date===d);return md(d)+(same.length>1?`（${same.indexOf(g)+1}）`:'')}
+const gDate=g=>md(gLast(g).date);
+function gLabel(g){if(g.name)return g.name;const L=groupsIn(g.set),d=gLast(g).date,same=L.filter(x=>!x.name&&gLast(x).date===d);return md(d)+(same.length>1?`（${same.indexOf(g)+1}）`:'')}
+/* 記録の保存画面と編集画面で使う「まとめ」の選択肢。同じ科目がもう入っているまとめは選べない */
+function grpOpts(r,none){const I=info(r.sub),cur=grpOf(r.id);
+  return`<option value="">${none}</option>`+[...groupsIn(I?I.set:S.set)].reverse().map(g=>{const o=gRecs(g).filter(x=>x.id!==r.id),dup=o.some(x=>x.sub===r.sub);return`<option value="${g.id}" ${cur===g?'selected':''} ${dup?'disabled':''}>${esc(gLabel(g))}${g.name?' '+gDate(g):''}（${dup?`${esc(I?I.short:'')}は入っている`:o.map(x=>esc(info(x.sub)?info(x.sub).short:'')).join('・')||'この記録だけ'}）</option>`}).join('')+'<option value="__new">＋ 新しいセットを作る</option>'}
+function setGroup(r,to,name){const cur=grpOf(r.id);if((cur?cur.id:'')===to)return;unGroup(r.id);
+  if(to==='__new'){const I=info(r.sub),g={id:'g'+Date.now().toString(36),set:I?I.set:S.set,recs:[r.id]};if(name)g.name=name;S.groups.push(g)}
+  else if(to){const g=S.groups.find(x=>x.id===to);if(g)putInGroup(g,r)}save()}
 function unGroup(rid){S.groups.forEach(g=>{g.recs=g.recs.filter(x=>x!==rid)});S.groups=S.groups.filter(g=>g.recs.length)}
 function putInGroup(g,r){g.recs=g.recs.filter(x=>{const o=recById(x);return o&&o.sub!==r.sub&&x!==r.id});g.recs.push(r.id)}
 /* 候補：各科目の新しい方から2回分のうち、まだまとめていないもの（まとめないと決めたものは除く） */
@@ -903,7 +918,7 @@ function gTotal(g,mode){
     c.forEach(r=>{const v=rateOf(r)*(+it.to||0);conv[r.id]=v;t+=v;m+=+it.to||0});if(c.length>=pk)k++});
   return{t,m,k,n:cv.items.length,conv};
 }
-function grpBanner(){const c=cands(S.set);return c.length?`<button class="gban" id="gban">まとめていない記録があります<small>${c.map(x=>esc(info(x.id).short)).join('・')}</small></button>`:''}
+function grpBanner(){const c=cands(S.set);return c.length?`<button class="gban" id="gban">セットに入れていない記録があります<small>${c.map(x=>esc(info(x.id).short)).join('・')}</small></button>`:''}
 function grpBannerOn(){const b=$('gban');if(b)b.onclick=()=>{recView='grp';drawRec()}}
 
 function drawGrp(){
@@ -911,19 +926,21 @@ function drawGrp(){
   if(!C.length){recView='';drawRec();return}
   const sel={};C.forEach(x=>sel[x.id]=x.L[0].id);
   const G=groupsIn(S.set).slice(-2).reverse();
+  let nn='';
   const paint=()=>{
-    let h=`<h2 style="margin-top:0">記録をまとめる</h2><p class="fn" style="margin-top:0">同じ回に解いた記録を、科目ごとに1つずつ選ぶ。</p>`;
+    let h=`<h2 style="margin-top:0">記録をセットにする</h2><p class="fn" style="margin-top:0">同じ回に解いた記録を、科目ごとに1つずつ選ぶ。</p>`;
     h+=C.map(x=>`<div class="gsub"><b>${esc(info(x.id).short)}</b><div class="tags">${x.L.map(r=>`<button class="tag" data-g="${x.id}:${esc(r.id)}" aria-pressed="${sel[x.id]===r.id}"><span>${esc(r.name||'（名前なし）')}</span><small>${esc(md(r.date))}${hasScore(r)?'　'+esc(r.score)+'/'+esc(r.max):''}</small></button>`).join('')}</div></div>`).join('');
     const picked=Object.values(sel).filter(Boolean).map(recById).filter(Boolean);
-    h+=`<div class="ctl" style="flex-wrap:wrap"><button class="btn main" id="gnew" ${picked.length?'':'disabled'} style="flex:1 1 100%">新しいまとめを作る</button>`;
+    h+=`<label class="f" style="margin-top:14px">新しいセットの名前<input id="gnn" value="${esc(nn)}" placeholder="空なら日付"></label><div class="ctl" style="flex-wrap:wrap"><button class="btn main" id="gnew" ${picked.length?'':'disabled'} style="flex:1 1 100%">新しいセットを作る</button>`;
     G.forEach(g=>{const subs=gRecs(g).map(r=>r.sub),ok=picked.length&&picked.every(r=>!subs.includes(r.sub));h+=`<button class="btn" data-add="${g.id}" ${ok?'':'disabled'} style="flex:1 1 45%">${esc(gLabel(g))} に加える</button>`});
-    h+=`</div><div class="ctl" style="margin-top:6px"><button class="btn sm" id="gng" ${picked.length?'':'disabled'}>選んだ記録はまとめない</button><button class="btn sm" id="gback">あとで</button></div>`;
+    h+=`</div><div class="ctl" style="margin-top:6px"><button class="btn sm" id="gng" ${picked.length?'':'disabled'}>選んだ記録は入れない</button><button class="btn sm" id="gback">あとで</button></div>`;
     $('v-rec').innerHTML=h;$('main').scrollTop=0;
     $('v-rec').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const[id,rid]=b.dataset.g.split(':');sel[id]=sel[id]===rid?null:rid;paint()});
     const done=m=>{save();recView='';drawRec();toast(m)};
-    $('gnew').onclick=()=>{S.groups.push({id:'g'+Date.now().toString(36),set:S.set,recs:picked.map(r=>r.id)});done('まとめを作った')};
+    $('gnn').oninput=e=>{nn=e.target.value};
+    $('gnew').onclick=()=>{const g={id:'g'+Date.now().toString(36),set:S.set,recs:picked.map(r=>r.id)};if(nn.trim())g.name=nn.trim();S.groups.push(g);done('セットを作った')};
     $('v-rec').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const g=S.groups.find(x=>x.id===b.dataset.add);picked.forEach(r=>putInGroup(g,r));done(`${gLabel(g)} に加えた`)});
-    $('gng').onclick=()=>{picked.forEach(r=>{r.ng=true;putRec(r)});done('まとめないことにした')};
+    $('gng').onclick=()=>{picked.forEach(r=>{r.ng=true;putRec(r)});done('入れないことにした')};
     $('gback').onclick=()=>{recView='';drawRec()};
   };
   paint();
@@ -938,7 +955,7 @@ function drawSum(){
   let h=`<div class="rhead">${subSel()}<button class="sv" id="sunit" aria-label="点数か得点率か">${U==='auto'?'自動':U==='pt'?'点':'%'}</button></div>`;
   h+=grpBanner();
   h+=`<div class="rhead"><select id="smode" aria-label="合計の出し方"><option value="">素点の合計</option>${cvs.map(c=>`<option value="${esc(c.id)}" ${c.id===mode?'selected':''}>換算：${esc(c.name)}</option>`).join('')}<option value="__new">＋ 換算を作る</option></select>${mode?'<button class="sv" id="cvedit">編集</button>':''}</div>`;
-  if(!G.length)h+='<p class="fn">まだまとめがない。各科目の記録ができると、上に「まとめていない記録があります」と出る。</p>';
+  if(!G.length)h+='<p class="fn">まだセットがない。各科目の記録ができると、上に「セットに入れていない記録があります」と出る。</p>';
   if(inc.length){
     const val=x=>pt?x.t:x.t/x.m*100,M=pt?Math.max(...inc.map(x=>x.m)):100,unit=pt?'点':'%';
     const v=inc.map(val),st=stats(v);
@@ -949,12 +966,14 @@ function drawSum(){
   const ord=activeIn(S.set);
   h+='<div class="ritems">'+[...T].reverse().map(x=>{
     const L=gRecs(x.g).sort((a,b)=>ord.indexOf(a.sub)-ord.indexOf(b.sub));
-    return`<div class="sumc"><div class="sumh"><button class="ck" data-gx="${x.g.id}" aria-pressed="${!x.g.ex}" aria-label="グラフに入れる"></button><b>${esc(gLabel(x.g))}</b><small>${x.k}/${x.n}${mode?'項目':'科目'}</small><span style="margin-left:auto">${x.m?`<b>${f1(x.t)}</b><small>/${f1(x.m)}</small>　${f1(x.t/x.m*100)}%`:''}</span></div>`+
+    return`<div class="sumc"><div class="sumh"><button class="ck" data-gx="${x.g.id}" aria-pressed="${!x.g.ex}" aria-label="グラフに入れる"></button><button class="gnm" data-gn="${x.g.id}" aria-label="${esc(gLabel(x.g))}の名前を変える"><b>${esc(gLabel(x.g))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button><small>${x.g.name?gDate(x.g)+'　':''}${x.k}/${x.n}${mode?'項目':'科目'}</small><span style="margin-left:auto">${x.m?`<b>${f1(x.t)}</b><small>/${f1(x.m)}</small>　${f1(x.t/x.m*100)}%`:''}</span></div>`+
     '<div class="ritems" style="margin-top:6px">'+L.map(r=>{const I=info(r.sub);return`<button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(I?I.short:(r.subName||r.sub))}${x.conv[r.id]!=null?`<small>換算 ${f1(x.conv[r.id])}</small>`:''}</span><b>${hasScore(r)?esc(r.score)+'<small>/'+esc(r.max)+'</small>':'–'}</b></button>`}).join('')+'</div></div>'}).join('')+'</div>';
   $('v-rec').innerHTML=h;subSelOn();grpBannerOn();
   $('sunit').onclick=()=>{S.sumUnit=U==='auto'?'pt':U==='pt'?'rate':'auto';save();drawRec()};
   $('smode').onchange=e=>{const v=e.target.value;if(v==='__new'){cvEd={id:'cv'+Date.now().toString(36),set:S.set,name:'',items:[]};recView='conv';drawRec();return}S.sumMode=v;save();drawRec()};
   if($('cvedit'))$('cvedit').onclick=()=>{cvEd=clean(S.convs.find(c=>c.id===mode));recView='conv';drawRec()};
+  $('v-rec').querySelectorAll('[data-gn]').forEach(b=>b.onclick=()=>{const g=S.groups.find(x=>x.id===b.dataset.gn);if(!g)return;$('nmIn').value=g.name||'';$('nmNo').onclick=closeSheet;
+    $('nmOk').onclick=()=>{const v=$('nmIn').value.trim();if(v)g.name=v;else delete g.name;save();closeSheet();drawRec()};$('nmSheet').classList.add('on');document.body.classList.add('sheet-open');$('nmIn').focus()});
   $('v-rec').querySelectorAll('[data-gx]').forEach(b=>b.onclick=()=>{const g=S.groups.find(x=>x.id===b.dataset.gx);g.ex=!g.ex;if(!g.ex)delete g.ex;save();drawRec()});
   $('v-rec').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const r=recById(b.dataset.r);if(r){ed=clean(r);drawEditor();drawHead()}});
 }
@@ -1005,7 +1024,8 @@ function drawEditor(){
   <details ${anyPart?'open':''}><summary>大問別の点</summary><table><tbody>${(r.parts||[]).map((p,i)=>`<tr><td class="mid">${esc(p.n)}</td><td><input class="num" data-ps="${i}" type="number" inputmode="decimal" value="${p.s!=null?esc(p.s):''}" aria-label="${esc(p.n)}の点"></td><td class="mid">${p.max!=null?'/ '+esc(p.max):''}</td></tr>`).join('')}</tbody></table></details>
   ${nc?'':`<details ${r.rest!=null?'open':''}><summary>大問別の時間（分）${r.rest!=null?`<small style="color:var(--mut);margin-left:8px">余り ${r.rest<0?'−':''}${mmss(Math.abs(r.rest))}</small>`:''}</summary><table><thead><tr><th>大問</th><th>目標</th><th>実際</th><th>差</th></tr></thead><tbody>${r.times.map((t,i)=>`<tr><td class="mid">${esc(t.n)}</td><td class="mid">${esc(t.plan)}分</td><td><input class="num" data-ts="${i}" type="number" inputmode="decimal" step="0.1" value="${t.sec!=null?(t.sec/60).toFixed(1):''}" aria-label="${esc(t.n)}の実際の分"></td><td class="mid" id="td-${i}">${dif(t.sec,t.plan)}</td></tr>`).join('')}<tr><td class="mid">余り</td><td></td><td><input class="num" id="frest" type="number" inputmode="decimal" step="0.1" value="${r.rest!=null?(r.rest/60).toFixed(1):''}" aria-label="全部の大問が終わったときの余りの分"></td><td class="mid">${r.rest!=null&&r.rest<0?'超過':''}</td></tr></tbody></table></details>`}
   ${(r.stamps||[]).length?`<details><summary>タイムスタンプ（${r.stamps.length}）</summary><table><tbody>${r.stamps.map((t,i)=>`<tr><td class="mid">${hms(t.at)}<br><small>${mmss(t.sec)}</small></td><td><input data-sn="${i}" value="${esc(t.note)}" placeholder="メモ"></td><td><button class="del" data-sd="${i}" aria-label="削除">×</button></td></tr>`).join('')}</tbody></table></details>`:''}
-  ${groupsIn(info(r.sub)?info(r.sub).set:S.set).length||grpOf(r.id)?`<label class="f">まとめ<select id="fg"><option value="">なし</option>${groupsIn(info(r.sub)?info(r.sub).set:S.set).map(g=>`<option value="${g.id}" ${grpOf(r.id)===g?'selected':''}>${esc(gLabel(g))}（${gRecs(g).map(x=>esc(info(x.sub)?info(x.sub).short:'')).join('・')}）</option>`).join('')}</select></label>`:''}
+  <label class="f">セット<select id="fg">${grpOpts(r,'なし')}</select></label>
+  <label class="f" id="fgnw" hidden>セットの名前<input id="fgn" placeholder="空なら日付"></label>
   <details ${r.memo?'open':''}><summary>メモ</summary><textarea id="fx">${esc(r.memo)}</textarea></details>
   <div class="ctl" style="margin-top:0"><button class="btn main" id="fsave">保存</button><button class="btn" id="fcancel">戻る</button>${r.isNew?'':'<button class="btn" id="fdel">削除</button>'}</div>${r.partial&&r.resume&&info(r.sub)?'<button class="btn main" id="fresume">続きから計測</button>':''}</div>`;
   $('v-rec').innerHTML=h;$('main').scrollTop=0;
@@ -1027,7 +1047,8 @@ function drawEditor(){
   if($('fresume')){const go=()=>{const z=r.resume;S.runs[r.sub]={acc:z.acc,t0:null,laps:[...(z.laps||[])],stamps:[...(z.stamps||[])],skip:z.skip||0,from:z.from||0,recId:r.id,real:clean(z.real||r.real||[])};const I=info(r.sub);S.set=I.set;S.sel=r.sub;S.sels[S.set]=r.sub;ed=null;save();setTab('clock');toast('続きから。再開で始まる')};
     const cur=runOf(r.sub);if(runningId()&&runningId()!==r.sub)$('fresume').onclick=()=>toast('ほかの科目を計測中');else if(cur&&(cur.acc>0||cur.t0)&&cur.recId!==r.id)arm($('fresume'),'もう一度押すと、今の途中の計測を置き換える',go);else $('fresume').onclick=go}
   if($('fdel'))arm($('fdel'),'もう一度押すと削除',()=>{S.recs=S.recs.filter(x=>x.id!==r.id);unGroup(r.id);delRec(r.id);save();ed=null;drawRec();toast('削除した')});
-  $('fsave').onclick=()=>{sync();storeRec(r);const fg=$('fg');if(fg){const cur=grpOf(r.id),to=fg.value;if((cur?cur.id:'')!==to){unGroup(r.id);if(to){const g=S.groups.find(x=>x.id===to);if(g)putInGroup(g,r)}save()}}ed=null;drawRec();toast('保存した')};
+  $('fg').onchange=()=>{$('fgnw').hidden=$('fg').value!=='__new'};
+  $('fsave').onclick=()=>{sync();storeRec(r);setGroup(r,$('fg').value,$('fgn').value.trim());ed=null;drawRec();toast('保存した')};
 }
 function runToTimes(id){
   const r=runOf(id),secs=plan(id).secs,e=elapsedOf(r),laps=r.laps||[],skip=r.skip||0;let prev=r.from||0;
@@ -1049,14 +1070,16 @@ function openSheet(){
   const lp=r.laps||[];if(S.lapMode==='lap'&&lp.length>=ps.length&&lp.length>(r.skip||0))sh.rest=Math.round((T-lp[lp.length-1])/1000);else delete sh.rest;
   sh.resume=done?null:{acc:e,laps:r.laps||[],skip:r.skip||0,from:r.from||0,stamps:r.stamps||[],real:sh.real};
   shCat=sh.cat||'';$('shName').value=sh.name;$('shTitle').textContent=`${base?'記録を更新':'記録する'}（${mmss(sh.total)}${done?'':'・途中'}）`;
+  $('shG').innerHTML=grpOpts(sh,'あとで決める');$('shGn').value='';$('shGnw').hidden=true;
   const cats=allCats();
-  $('shCats').innerHTML=cats.length?'<div class="tags" role="group" aria-label="カテゴリ">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="${c===shCat}">${esc(c)}</button>`).join('')+'</div>':'';
+  $('shCats').innerHTML=cats.length?'<p class="fl">カテゴリ</p><div class="tags" role="group" aria-label="カテゴリ">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="${c===shCat}">${esc(c)}</button>`).join('')+'</div>':'';
   $('sheet').classList.add('on');document.body.classList.add('sheet-open');
 }
 function ask(msg,yes){$('cfTitle').textContent=msg;$('cfYes').onclick=()=>{closeSheet();yes()};$('cfNo').onclick=closeSheet;$('cfSheet').classList.add('on');document.body.classList.add('sheet-open')}
 const closeSheet=()=>{document.querySelectorAll('.sheet').forEach(x=>x.classList.remove('on'));document.body.classList.remove('sheet-open');sh=null};
 $('shCats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;shCat=shCat===b.dataset.c?'':b.dataset.c;$('shCats').querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===shCat))});
-$('shSave').onclick=()=>{if(!sh)return;sh.name=$('shName').value.trim()||sh.name;sh.cat=shCat;const id=sh.sub;const part=sh.partial;storeRec(sh);delete S.runs[id];save();closeSheet();ctl();tick();toast(part?'途中まで保存した。記録から続きができる':'保存した')};
+$('shSave').onclick=()=>{if(!sh)return;sh.name=$('shName').value.trim()||sh.name;sh.cat=shCat;const id=sh.sub;const part=sh.partial;storeRec(sh);setGroup(sh,$('shG').value,$('shGn').value.trim());delete S.runs[id];save();closeSheet();ctl();tick();toast(part?'途中まで保存した。記録から続きができる':'保存した')};
+$('shG').onchange=()=>{$('shGnw').hidden=$('shG').value!=='__new'};
 $('shCancel').onclick=closeSheet;
 
 
@@ -1086,8 +1109,9 @@ function pkOpen(el){
 document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'&&(e.key==='Enter'||e.key===' '||e.key==='ArrowDown')){e.preventDefault();pkOpen(e.target)}});
 document.addEventListener('click',e=>{
   const rot=!!document.documentElement.dataset.rot,q=rot?'select,input[type=time],input[type=date]':'select';
-  const x=e.clientX,y=e.clientY;
-  const el=[...document.querySelectorAll(q)].find(n=>{if(n.disabled||!n.offsetParent)return false;const r=n.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
+  const x=e.clientX,y=e.clientY,area=n=>n.closest&&n.closest('.sheet,header,main,nav'),A0=area(e.target);
+  if(!A0||A0.id==='pkSheet')return;
+  const el=[...document.querySelectorAll(q)].find(n=>{if(n.disabled||area(n)!==A0)return false;const r=n.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});
   const lb=!el&&e.target.closest&&e.target.closest('label'),el2=el||(lb&&lb.querySelector(q));
   if(!el2||el2.disabled)return;e.preventDefault();e.stopPropagation();pkOpen(el2);
 },true);
@@ -1127,7 +1151,7 @@ $('fmin').oninput=()=>{const I=info(S.sel),v=parseInt($('fmin').value,10);if(Num
 $('fgo').onclick=()=>{const v=parseInt($('fmin').value,10);if(!Number.isFinite(v)||v<0||v>=info(S.sel).min){toast('試験時間の中で指定して');return}setPos(v*60000)};
 
 /* ---------- 操作 ---------- */
-$('scrim').onclick=closeSheet;
+$('scrim').onclick=()=>{if($('pkSheet').classList.contains('on'))pkClose();else closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('pick').onchange=e=>{if(runningId())return;S.sel=e.target.value;S.sels[S.set]=S.sel;save();drawHead();drawBar();drawDial();ctl();tick()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.disabled)return;ed=null;if(b.dataset.go!=='subj')subjEdit=false;setTab(b.dataset.go)});
