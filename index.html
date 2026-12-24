@@ -41,6 +41,7 @@ html :has(>select),html[data-rot] :has(>input[type=time]),html[data-rot] :has(>i
 #pkSheet{z-index:24}
 .pkl{display:grid;gap:6px;margin-top:8px}
 .pkl button{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;text-align:left;padding:0 14px;cursor:pointer}
+.pkl small{display:block;color:var(--mut);font-size:12px;font-weight:400}
 .pkl button[aria-pressed=true]{background:var(--a2);border-color:var(--a);font-weight:700}
 .pkl button:disabled{opacity:.4}
 .pkv{font:700 30px "BIZ UDGothic",monospace;text-align:center;margin:10px 0 4px}
@@ -105,7 +106,7 @@ html.ot body::after{content:'';position:fixed;inset:0;pointer-events:none;z-inde
 .tb.center[aria-current=true] .orb{background:var(--a2);border-color:var(--a);color:var(--a)}
 .tb.center span:last-child{font-weight:700;color:var(--ink)}
 .pick{flex:1;display:grid;line-height:1.2;position:relative}
-.pick select{appearance:none;-webkit-appearance:none;border:0;background:none;font:700 17px "BIZ UDPGothic",sans-serif;color:var(--ink);min-height:30px;padding:0 22px 0 0;width:auto;max-width:100%;cursor:pointer}
+.pick select{appearance:none;-webkit-appearance:none;border:0;background:none;font:700 17px "BIZ UDPGothic",sans-serif;color:var(--ink);height:auto;min-height:30px;padding:0 22px 0 0;width:auto;max-width:100%;cursor:pointer}
 .selw{position:relative;justify-self:start;max-width:100%}.selw::after{content:"";position:absolute;right:5px;top:8px;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);pointer-events:none}
 .pick small{font-size:12px;color:var(--mut);white-space:nowrap}
 .top{padding:var(--sa-t) 14px 0;height:calc(52px + var(--sa-t))}
@@ -162,6 +163,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 textarea{padding:8px 10px;min-height:72px;resize:vertical}
 label.f{font-size:13px;color:var(--mut);display:grid;gap:3px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+select{-webkit-appearance:none;appearance:none;height:44px;padding-right:30px;text-overflow:ellipsis;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/18px}
 input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;height:44px;display:flex;align-items:center;text-align:left}
 input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -203,6 +205,7 @@ summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:44px;display:f
 summary::-webkit-details-marker{display:none}
 summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 10px 0 4px;transition:transform .2s}
 details[open]>summary::before{transform:rotate(45deg)}
+details.rt{border:0;padding:0;margin:0}.rt summary{font-size:13px;min-height:36px;width:fit-content;padding-right:12px}.rt p{margin:0 0 4px 22px;font-size:13px;color:var(--mut)}
 .sum{display:flex;gap:20px;align-items:baseline;flex-wrap:wrap}
 .sum div{display:grid}
 .sum span{font-size:12px;color:var(--mut)}
@@ -639,7 +642,9 @@ function lapState(id,r,e){
 let wK=null,wOver=false;
 function endReal(r,t){const z=r.real&&r.real[r.real.length-1];if(z&&!z.e)z.e=t}
 const fReal=ms=>{const d=new Date(ms);return(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+p2(d.getMinutes())};
-const realText=rs=>(rs||[]).filter(z=>z.s).map(z=>{const a=fReal(z.s);if(!z.e)return a+'〜';const b=fReal(z.e);return a+'–'+(b.split(' ')[0]===a.split(' ')[0]?b.split(' ')[1]:b)}).join('、');
+/* 計測した時刻：ふだんは終了時刻だけ、開くと止めた回ごとの一覧 */
+const realList=rs=>(rs||[]).filter(z=>z.s).map(z=>{const a=fReal(z.s);if(!z.e)return a+'〜';const b=fReal(z.e);return a+'–'+(b.split(' ')[0]===a.split(' ')[0]?b.split(' ')[1]:b)});
+const realBox=rs=>{const L=realList(rs);if(!L.length)return'';const z=rs.filter(z=>z.s),e=z[z.length-1].e;return`<details class="rt"><summary>${e?'終了 '+esc(fReal(e)):'開始 '+esc(fReal(z[0].s))}</summary>${L.map(x=>`<p>${esc(x)}</p>`).join('')}</details>`};
 function watch(){
   const id=runningId();if(!id){wId=null;return}
   const I=info(id),T=I.min*60000,r=runOf(id),e=elapsedOf(r),em=Math.min(e,T)/60000,B=bounds(id),i=e>=T?B.length:B.findIndex(x=>em<x.b);
@@ -899,7 +904,7 @@ const gDate=g=>md(gLast(g).date);
 function gLabel(g){if(g.name)return g.name;const L=groupsIn(g.set),d=gLast(g).date,same=L.filter(x=>!x.name&&gLast(x).date===d);return md(d)+(same.length>1?`（${same.indexOf(g)+1}）`:'')}
 /* 記録の保存画面と編集画面で使う「まとめ」の選択肢。同じ科目がもう入っているまとめは選べない */
 function grpOpts(r,none){const I=info(r.sub),cur=grpOf(r.id);
-  return`<option value="">${none}</option>`+[...groupsIn(I?I.set:S.set)].reverse().map(g=>{const o=gRecs(g).filter(x=>x.id!==r.id),dup=o.some(x=>x.sub===r.sub);return`<option value="${g.id}" ${cur===g?'selected':''} ${dup?'disabled':''}>${esc(gLabel(g))}${g.name?' '+gDate(g):''}（${dup?`${esc(I?I.short:'')}は入っている`:o.map(x=>esc(info(x.sub)?info(x.sub).short:'')).join('・')||'この記録だけ'}）</option>`}).join('')+'<option value="__new">＋ 新しいセットを作る</option>'}
+  return`<option value="">${none}</option>`+[...groupsIn(I?I.set:S.set)].reverse().map(g=>{const o=gRecs(g).filter(x=>x.id!==r.id),dup=o.some(x=>x.sub===r.sub);return`<option value="${g.id}" ${cur===g?'selected':''} ${dup?'disabled':''} data-more="${gDate(g)}　${dup?`${esc(I?I.short:'')}は入っている`:o.map(x=>esc(info(x.sub)?info(x.sub).short:'')).join('・')||'この記録だけ'}">${esc(gLabel(g))}</option>`}).join('')+'<option value="__new">＋ 新しいセットを作る</option>'}
 function setGroup(r,to,name){const cur=grpOf(r.id);if((cur?cur.id:'')===to)return;unGroup(r.id);
   if(to==='__new'){const I=info(r.sub),set=I?I.set:S.set;S.groups.push({id:'g'+Date.now().toString(36),set,name:name||nextGName(set),recs:[r.id]})}
   else if(to){const g=S.groups.find(x=>x.id===to);if(g)putInGroup(g,r)}save()}
@@ -1024,8 +1029,8 @@ function drawEditor(){
   let h=`<div class="form">
   <div class="row2"><label class="f">名前<input id="fn" value="${esc(r.name)}"></label><label class="f">セット<select id="fg">${grpOpts(r,'なし')}</select></label></div>
   <label class="f" id="fgnw" hidden>セットの名前<input id="fgn" placeholder="${nextGName(info(r.sub)?info(r.sub).set:S.set)}"></label>
-  ${(r.real||[]).length?`<p class="fn" style="margin:0">計測した時刻：${esc(realText(r.real))}</p>`:''}
   <div class="row2"><label class="f">日付<input type="date" id="fd" value="${esc(r.date)}"></label><label class="f">教材<input id="fc" list="catl" value="${esc(r.cat)}" placeholder="なし"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label></div>
+  ${realBox(r.real)}
   <div class="row2"><label class="f">点数<input id="fs" type="number" inputmode="decimal" value="${hasScore(r)?esc(r.score):''}"></label><label class="f">満点<input id="fm" type="number" inputmode="decimal" value="${esc(r.max)}"></label></div>
   <details ${anyPart?'open':''}><summary>大問別の点</summary><table><tbody>${(r.parts||[]).map((p,i)=>`<tr><td class="mid">${esc(p.n)}</td><td><input class="num" data-ps="${i}" type="number" inputmode="decimal" value="${p.s!=null?esc(p.s):''}" aria-label="${esc(p.n)}の点"></td><td class="mid">${p.max!=null?'/ '+esc(p.max):''}</td></tr>`).join('')}</tbody></table></details>
   ${nc?'':`<details ${r.rest!=null?'open':''}><summary>大問別の時間（分）${r.rest!=null?`<small style="color:var(--mut);margin-left:8px">余り ${r.rest<0?'−':''}${mmss(Math.abs(r.rest))}</small>`:''}</summary><table><thead><tr><th>大問</th><th>目標</th><th>実際</th><th>差</th></tr></thead><tbody>${r.times.map((t,i)=>`<tr><td class="mid">${esc(t.n)}</td><td class="mid">${esc(t.plan)}分</td><td><input class="num" data-ts="${i}" type="number" inputmode="decimal" step="0.1" value="${t.sec!=null?(t.sec/60).toFixed(1):''}" aria-label="${esc(t.n)}の実際の分"></td><td class="mid" id="td-${i}">${dif(t.sec,t.plan)}</td></tr>`).join('')}<tr><td class="mid">余り</td><td></td><td><input class="num" id="frest" type="number" inputmode="decimal" step="0.1" value="${r.rest!=null?(r.rest/60).toFixed(1):''}" aria-label="全部の大問が終わったときの余りの分"></td><td class="mid">${r.rest!=null&&r.rest<0?'超過':''}</td></tr></tbody></table></details>`}
@@ -1106,11 +1111,11 @@ $('shCancel').onclick=closeSheet;
 let pkEl=null;
 function pkClose(){$('pkSheet').classList.remove('on');pkEl=null;if(!document.querySelector('.sheet.on'))document.body.classList.remove('sheet-open')}
 function pkSet(v){const el=pkEl;el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));pkClose()}
-function pkLabel(el){const l=el.closest('label');return el.getAttribute('aria-label')||(l?l.textContent.trim():'')}
+function pkLabel(el){const l=el.closest('label');return el.getAttribute('aria-label')||(l?(l.firstChild.textContent||'').trim():'')}
 function pkOpen(el){
   pkEl=el;$('pkTitle').textContent=pkLabel(el);const B=$('pkBody');
   if(el.tagName==='SELECT'){
-    B.innerHTML='<div class="pkl">'+[...el.options].map((o,i)=>`<button data-i="${i}" aria-pressed="${o.selected}" ${o.disabled?'disabled':''}>${esc(o.textContent)}</button>`).join('')+'</div>';
+    B.innerHTML='<div class="pkl">'+[...el.options].map((o,i)=>`<button data-i="${i}" aria-pressed="${o.selected}" ${o.disabled?'disabled':''}>${esc(o.textContent)}${o.dataset.more?`<small>${esc(o.dataset.more)}</small>`:''}</button>`).join('')+'</div>';
     B.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pkSet(el.options[+b.dataset.i].value));
   }else{
     const time=el.type==='time';let v;
