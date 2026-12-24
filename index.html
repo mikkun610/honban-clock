@@ -233,6 +233,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 .sumh .ck{width:36px;min-height:36px}
 .gban{display:grid;gap:2px;width:100%;text-align:left;font:inherit;font-weight:700;color:var(--a);background:var(--a2);border:1.5px solid var(--a);border-radius:12px;padding:10px 14px;margin-bottom:12px;cursor:pointer}
 .gban small{font-weight:400;color:var(--mut);font-size:12px}
+.gsub .tags{display:grid;grid-template-columns:1fr 1fr}.gsub .tag{display:grid;gap:2px;min-width:0;text-align:left;padding:7px 12px;border-radius:10px;font-size:15px}.gsub .tag span{overflow-wrap:anywhere}.gsub .tag small{color:var(--mut);font-size:12px}
 .gsub{margin:10px 0}.gsub b{display:block;margin-bottom:4px}
 .sumc{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
 .sumh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -912,7 +913,7 @@ function drawGrp(){
   const G=groupsIn(S.set).slice(-2).reverse();
   const paint=()=>{
     let h=`<h2 style="margin-top:0">記録をまとめる</h2><p class="fn" style="margin-top:0">同じ回に解いた記録を、科目ごとに1つずつ選ぶ。</p>`;
-    h+=C.map(x=>`<div class="gsub"><b>${esc(info(x.id).short)}</b><div class="tags">${x.L.map(r=>`<button class="tag" data-g="${x.id}:${esc(r.id)}" aria-pressed="${sel[x.id]===r.id}">${esc(md(r.date))}　${hasScore(r)?esc(r.score)+'/'+esc(r.max):esc(r.name||'')}</button>`).join('')}</div></div>`).join('');
+    h+=C.map(x=>`<div class="gsub"><b>${esc(info(x.id).short)}</b><div class="tags">${x.L.map(r=>`<button class="tag" data-g="${x.id}:${esc(r.id)}" aria-pressed="${sel[x.id]===r.id}"><span>${esc(r.name||'（名前なし）')}</span><small>${esc(md(r.date))}${hasScore(r)?'　'+esc(r.score)+'/'+esc(r.max):''}</small></button>`).join('')}</div></div>`).join('');
     const picked=Object.values(sel).filter(Boolean).map(recById).filter(Boolean);
     h+=`<div class="ctl" style="flex-wrap:wrap"><button class="btn main" id="gnew" ${picked.length?'':'disabled'} style="flex:1 1 100%">新しいまとめを作る</button>`;
     G.forEach(g=>{const subs=gRecs(g).map(r=>r.sub),ok=picked.length&&picked.every(r=>!subs.includes(r.sub));h+=`<button class="btn" data-add="${g.id}" ${ok?'':'disabled'} style="flex:1 1 45%">${esc(gLabel(g))} に加える</button>`});
