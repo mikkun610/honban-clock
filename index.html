@@ -1199,7 +1199,7 @@ $('go').onclick=()=>{
   audioOn();
   const id=S.sel,T=info(id).min*60000;let r=runOf(id);
   const now=Date.now();
-  if(!r||r.acc>=T){
+  if(!r||(!r.t0&&r.acc>=T)){
     const startNew=()=>{const t=Date.now();S.runs[id]={acc:0,t0:t,laps:[],stamps:[],real:[{s:t}]};save();lock();ctl();tick();drawHead()};
     if(r&&r.acc>0&&!r.fresh){ask('今の回を記録せずに、次の回を始めますか？',startNew);return}
     startNew();return;
@@ -1213,8 +1213,12 @@ $('lap').onclick=()=>{const id=S.sel,r=runOf(id);if(!r||!r.t0)return;const L=r.l
 $('stamp').onclick=()=>{const r=runOf(S.sel);if(!r||!r.t0)return;(r.stamps=r.stamps||[]).push(elapsedOf(r));save();ctl();toast(`スタンプ ${hms(info(S.sel).st*60+elapsedOf(r)/1000)}`)};
 $('torec').onclick=openSheet;
 $('rst').onclick=()=>{delete S.runs[S.sel];save();unlock();closeSheet();ctl();tick();drawHead();toast('最初に戻した')};
-const nudge=d=>{const id=S.sel,T=info(id).min*60000;let r=runOf(id);if(!r)r=S.runs[id]={acc:0,t0:null,laps:[],stamps:[]};r.acc=Math.max(0,Math.min(T,r.acc+d*60000));if(r.acc===0&&!r.t0&&!(r.laps||[]).length)delete S.runs[id];save();ctl();tick()};
-$('m1').onclick=()=>{nudge(-1);toast('−1分')};$('p1').onclick=()=>{nudge(1);toast('＋1分')};
+/* 動かすのは経過時間そのもの（計測中でも効く）。直前の区切りより前には戻さない */
+const nudge=d=>{const id=S.sel,T=info(id).min*60000;let r=runOf(id);if(!r)r=S.runs[id]={acc:0,t0:null,laps:[],stamps:[]};
+  const e=elapsedOf(r),L=r.laps||[],lo=Math.max(r.from||0,L[L.length-1]||0),hi=r.t0?Infinity:Math.max(T,e),to=Math.min(hi,Math.max(lo,e+d*60000)),mv=to-e;
+  r.acc+=mv;if(r.acc===0&&!r.t0&&!L.length)delete S.runs[id];save();ctl();tick();
+  const w=Math.abs(mv);toast(w<1000?(d>0?'これ以上進められない':'これ以上戻せない'):(d>0?'＋':'−')+(w>59000?'1分':Math.round(w/1000)+'秒'))};
+$('m1').onclick=()=>nudge(-1);$('p1').onclick=()=>nudge(1);
 
 /* 名前のないセット（前の版で作ったもの）に名前を付ける：中の記録が全部同じ名前ならその名前、違えば古い順に第N回 */
 [...new Set(S.groups.map(g=>g.set))].forEach(set=>groupsIn(set).filter(g=>!g.name).forEach(g=>{const n=[...new Set(gRecs(g).map(r=>String(r.name||'').trim()))];g.name=gRecs(g).length>1&&n.length===1&&n[0]?n[0]:nextGName(set)}));
