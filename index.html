@@ -334,9 +334,11 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
 <div class="sheet" id="sheet" role="dialog" aria-label="記録を保存">
   <h3 id="shTitle">記録する</h3>
   <div class="form">
-    <div class="row2"><label class="f">名前<input id="shName"></label><label class="f">セット<select id="shG"></select></label></div>
-    <label class="f" id="shGnw" hidden>セットの名前<input id="shGn"></label>
-    <div id="shCats"></div>
+    <label class="f">名前<input id="shName"></label>
+    <div><p class="fl">セット</p><div class="tags" id="shGt" role="group" aria-label="セット"></div><select id="shG" aria-label="セット" hidden></select>
+    <input id="shGn" aria-label="新しいセットの名前" style="margin-top:8px" hidden></div>
+    <div><p class="fl">教材</p><div class="tags" id="shCats" role="group" aria-label="教材"></div>
+    <input id="shCn" aria-label="新しい教材" placeholder="教材の名前" style="margin-top:8px" hidden></div>
     <div class="ctl" style="margin-top:0"><button class="btn main" id="shSave">保存</button><button class="btn" id="shCancel">やめる</button></div>
   </div>
 </div>
@@ -1072,16 +1074,31 @@ function openSheet(){
   const lp=r.laps||[];if(S.lapMode==='lap'&&lp.length>=ps.length&&lp.length>(r.skip||0))sh.rest=Math.round((T-lp[lp.length-1])/1000);else delete sh.rest;
   sh.resume=done?null:{acc:e,laps:r.laps||[],skip:r.skip||0,from:r.from||0,stamps:r.stamps||[],real:sh.real};
   shCat=sh.cat||'';$('shName').value=sh.name;$('shTitle').textContent=`${base?'記録を更新':'記録する'}（${mmss(sh.total)}${done?'':'・途中'}）`;
-  $('shG').innerHTML=grpOpts(sh,'あとで決める');$('shGn').value='';$('shGn').placeholder=nextGName(info(id).set);$('shGnw').hidden=true;
-  const cats=allCats();
-  $('shCats').innerHTML=cats.length?'<p class="fl">教材</p><div class="tags" role="group" aria-label="教材">'+cats.map(c=>`<button class="tag" data-c="${esc(c)}" aria-pressed="${c===shCat}">${esc(c)}</button>`).join('')+'</div>':'';
+  $('shG').innerHTML=grpOpts(sh,'あとで決める');$('shGn').value='';$('shGn').placeholder=nextGName(info(id).set);
+  shCatNew=false;shTouched=!!shCat;$('shCn').value='';shPaint();
   $('sheet').classList.add('on');document.body.classList.add('sheet-open');
 }
 function ask(msg,yes){$('cfTitle').textContent=msg;$('cfYes').onclick=()=>{closeSheet();yes()};$('cfNo').onclick=closeSheet;$('cfSheet').classList.add('on');document.body.classList.add('sheet-open')}
 const closeSheet=()=>{document.querySelectorAll('.sheet').forEach(x=>x.classList.remove('on'));document.body.classList.remove('sheet-open');sh=null};
-$('shCats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;shCat=shCat===b.dataset.c?'':b.dataset.c;$('shCats').querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c===shCat))});
-$('shSave').onclick=()=>{if(!sh)return;sh.name=$('shName').value.trim()||sh.name;sh.cat=shCat;const id=sh.sub;const part=sh.partial;storeRec(sh);setGroup(sh,$('shG').value,$('shGn').value.trim());delete S.runs[id];save();closeSheet();ctl();tick();toast(part?'途中まで保存した。記録から続きができる':'保存した')};
-$('shG').onchange=()=>{$('shGnw').hidden=$('shG').value!=='__new'};
+/* 記録画面のタグ：セットは新しい方から2つ（同じ科目が入っていないもの）、教材は最近使った順に4つ */
+let shCatNew=false,shTouched=false;
+function shPaint(){
+  const v=$('shG').value,opts=[...$('shG').options].filter(o=>o.value&&o.value!=='__new'&&!o.disabled).map(o=>o.value);
+  const show=opts.slice(0,2);if(v&&v!=='__new'&&!show.includes(v))show.push(v);
+  $('shGt').innerHTML=show.map(x=>{const g=S.groups.find(y=>y.id===x);return`<button class="tag" data-sg="${x}" aria-pressed="${x===v}">${esc(gLabel(g))}</button>`}).join('')+
+    (opts.length>show.length?'<button class="tag" id="shMore">ほか</button>':'')+`<button class="tag" data-sg="__new" aria-pressed="${v==='__new'}">＋ 新しいセット</button>`;
+  $('shGn').hidden=v!=='__new';
+  const c=[...new Set([...S.recs].filter(r=>r.cat).sort(byTime).reverse().map(r=>r.cat))].slice(0,4);if(shCat&&!shCatNew&&!c.includes(shCat))c.push(shCat);
+  $('shCats').innerHTML=c.map(x=>`<button class="tag" data-c="${esc(x)}" aria-pressed="${!shCatNew&&x===shCat}">${esc(x)}</button>`).join('')+`<button class="tag" id="shCadd" aria-pressed="${shCatNew}">＋ 新しい教材</button>`;
+  $('shCn').hidden=!shCatNew;
+}
+$('shG').onchange=()=>{ /* セットを選んだら、まだ教材を触っていなければセット内の教材に合わせる */
+  if(!shTouched){const g=S.groups.find(x=>x.id===$('shG').value),k=g?gRecs(g).sort(byTime).map(r=>r.cat).filter(Boolean):[];shCat=k[k.length-1]||''}shPaint()};
+$('shGt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='shMore'){pkOpen($('shG'));return}
+  $('shG').value=$('shG').value===b.dataset.sg?'':b.dataset.sg;$('shG').onchange();if($('shG').value==='__new')$('shGn').focus()});
+$('shCats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shTouched=true;
+  if(b.id==='shCadd'){shCatNew=!shCatNew;shCat=''}else{shCat=!shCatNew&&shCat===b.dataset.c?'':b.dataset.c;shCatNew=false}shPaint();if(shCatNew)$('shCn').focus()});
+$('shSave').onclick=()=>{if(!sh)return;sh.name=$('shName').value.trim()||sh.name;sh.cat=shCatNew?$('shCn').value.trim():shCat;const id=sh.sub;const part=sh.partial;storeRec(sh);setGroup(sh,$('shG').value,$('shGn').value.trim());delete S.runs[id];save();closeSheet();ctl();tick();toast(part?'途中まで保存した。記録から続きができる':'保存した')};
 $('shCancel').onclick=closeSheet;
 
 
