@@ -923,10 +923,10 @@ function gTotal(g,mode){
   const R=gRecs(g).filter(hasScore),cv=mode&&S.convs.find(c=>c.id===mode);
   if(!cv){const need=activeIn(g.set),have=need.filter(id=>R.some(r=>r.sub===id)),use=R.filter(r=>need.includes(r.sub));
     return{t:use.reduce((a,r)=>a+ +r.score,0),m:use.reduce((a,r)=>a+(+r.max||0),0),k:have.length,n:need.length,conv:{}}}
-  let t=0,m=0,k=0;const conv={};
+  let t=0,m=0,k=0,n=0;const conv={};
   cv.items.forEach(it=>{const pk=Math.max(1,+it.pick||1),c=R.filter(r=>it.subs.includes(r.sub)).sort((a,b)=>it.rule==='first'?stOf(a)-stOf(b):rateOf(b)-rateOf(a)).slice(0,pk);
-    c.forEach(r=>{const v=rateOf(r)*(+it.to||0);conv[r.id]=v;t+=v;m+=+it.to||0});if(c.length>=pk)k++});
-  return{t,m,k,n:cv.items.length,conv};
+    c.forEach(r=>{const v=rateOf(r)*(+it.to||0);conv[r.id]=v;t+=v;m+=+it.to||0});k+=c.length;n+=pk});
+  return{t,m,k,n,conv};
 }
 function grpBanner(){const c=cands(S.set);return c.length?`<button class="gban" id="gban">セットに入れていない記録があります<small>${c.map(x=>esc(info(x.id).short)).join('・')}</small></button>`:''}
 function grpBannerOn(){const b=$('gban');if(b)b.onclick=()=>{recView='grp';drawRec()}}
@@ -976,7 +976,7 @@ function drawSum(){
   const ord=activeIn(S.set);
   h+='<div class="ritems">'+[...T].reverse().map(x=>{
     const L=gRecs(x.g).sort((a,b)=>ord.indexOf(a.sub)-ord.indexOf(b.sub));
-    return`<div class="sumc"><div class="sumh"><button class="ck" data-gx="${x.g.id}" aria-pressed="${!x.g.ex}" aria-label="グラフに入れる"></button><button class="gnm" data-gn="${x.g.id}" aria-label="${esc(gLabel(x.g))}の名前を変える"><b>${esc(gLabel(x.g))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button><small>${x.g.name?gDate(x.g)+'　':''}${x.k}/${x.n}${mode?'項目':'科目'}</small><span style="margin-left:auto">${x.m?`<b>${f1(x.t)}</b><small>/${f1(x.m)}</small>　${f1(x.t/x.m*100)}%`:''}</span></div>`+
+    return`<div class="sumc"><div class="sumh"><button class="ck" data-gx="${x.g.id}" aria-pressed="${!x.g.ex}" aria-label="グラフに入れる"></button><button class="gnm" data-gn="${x.g.id}" aria-label="${esc(gLabel(x.g))}の名前を変える"><b>${esc(gLabel(x.g))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button><small>${x.g.name?gDate(x.g)+'　':''}${x.k}/${x.n}科目</small><span style="margin-left:auto">${x.m?`<b>${f1(x.t)}</b><small>/${f1(x.m)}</small>　${f1(x.t/x.m*100)}%`:''}</span></div>`+
     '<div class="ritems" style="margin-top:6px">'+L.map(r=>{const I=info(r.sub);return`<button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(I?I.short:(r.subName||r.sub))}${x.conv[r.id]!=null?`<small>換算 ${f1(x.conv[r.id])}</small>`:''}</span><b>${hasScore(r)?esc(r.score)+'<small>/'+esc(r.max)+'</small>':'–'}</b></button>`}).join('')+'</div></div>'}).join('')+'</div>';
   $('v-rec').innerHTML=h;subSelOn();grpBannerOn();
   $('sunit').onclick=()=>{S.sumUnit=U==='auto'?'pt':U==='pt'?'rate':'auto';save();drawRec()};
