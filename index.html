@@ -203,9 +203,12 @@ legend small{font-weight:400;color:var(--mut);margin-left:8px;font-size:13px}
 details{border:1.5px solid var(--line);border-radius:10px;padding:0 10px 8px;margin-top:10px}
 summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:44px;display:flex;align-items:center;list-style:none}
 summary::-webkit-details-marker{display:none}
-summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 10px 0 4px;transition:transform .2s}
-details[open]>summary::before{transform:rotate(45deg)}
-details.rt{border:0;padding:0;margin:0}.rt summary{font-size:13px;min-height:36px;width:fit-content;padding-right:12px}.rt p{margin:0 0 4px 22px;font-size:13px;color:var(--mut)}
+summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);margin:0 6px 0 auto;transition:transform .2s}
+details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+details:not([open]){padding-bottom:0}
+.acs{border:1.5px solid var(--line);border-radius:10px;margin:10px 0 0}.acs:empty{display:none}.ac{border:0;border-radius:0;margin:0;padding:0 12px}.ac+.ac{border-top:1.5px solid var(--line)}.ac[open]{padding-bottom:12px}.ac>summary{color:var(--ink);min-height:46px}
+.hb .tr.z i{left:50%;border-radius:0 3px 3px 0}.hb .tr.z i.n{left:auto;right:50%;background:var(--s2);border-radius:3px 0 0 3px}.hb .tr.z::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mut)}
+details.rt{border:0;padding:0;margin:0}.rt summary{font-size:13px;min-height:40px;width:fit-content}.rt summary::after{margin:0 8px 0 9px;width:7px;height:7px}.rt p{margin:0 0 4px;font-size:13px;color:var(--mut)}
 .sum{display:flex;gap:20px;align-items:baseline;flex-wrap:wrap}
 .sum div{display:grid}
 .sum span{font-size:12px;color:var(--mut)}
@@ -270,7 +273,7 @@ html.land #v-clock .btns{grid-row:5;flex-wrap:wrap}
 html.land #v-clock .btns .btn{flex:1 1 40%}
 html.land #v-clock .mini{grid-row:6;justify-self:center}
 html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflow:hidden}
-@media(prefers-reduced-motion:reduce){.sheet,.scrim,.toast,.now,.sw,.sw::after,summary::before{transition:none}}
+@media(prefers-reduced-motion:reduce){.sheet,.scrim,.toast,.now,.sw,.sw::after,summary::after{transition:none}}
 </style>
 </head>
 <body>
@@ -850,22 +853,26 @@ function lineSVG(pts,M,unit,sel,mean){
   return`<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="点数の推移">${g}</svg>`;
 }
 /* グラフと、選んだ点の情報。pts: {id,v,d,name,txt,more:[[見出し,値]]}。選んだ点は描き直しても残す（なければ最新） */
-let ptSel='',detOpen=false;const gOpen=new Set();
+let ptSel='';const gOpen=new Set();
 const sgn=x=>(Math.abs(x)<.05?'±':x>0?'+':'−')+f1(Math.abs(x));
 function chartHTML(pts,M,unit,st){
   let i=pts.findIndex(p=>p.id===ptSel);if(i<0)i=pts.length-1;const p=pts[i],n=pts.length,rank=pts.filter(q=>q.v>p.v+1e-9).length+1;
-  const t=[['平均との差',sgn(p.v-st.mean)],['前回との差',i?sgn(p.v-pts[i-1].v):'–'],['順位',`${rank}<small>/${n}</small>`],...(p.more||[])];
-  return lineSVG(pts,M,unit,i,st.mean)+`<div class="pt"><div class="pth"><b>${esc(p.name||'（名前なし）')}</b><small>${esc(md(p.d))}</small><span>${p.txt}</span></div><div class="stats">${t.map(([k,x])=>`<div><span>${k}</span><b>${x}</b></div>`).join('')}</div></div>`;
+  const mo=p.more||[],t=[['平均との差',sgn(p.v-st.mean)],['前回との差',i?sgn(p.v-pts[i-1].v):'–'],['順位',`${rank}<small>/${n}</small>`]];
+  return lineSVG(pts,M,unit,i,st.mean)+`<div class="pt"><div class="pth"><b>${esc(p.name||'（名前なし）')}</b><small>${esc(md(p.d))}</small><span>${p.txt}</span></div><div class="stats">${t.map(([k,x])=>`<div><span>${k}</span><b>${x}</b></div>`).join('')}</div>${mo.length?`<p class="fn" style="margin:6px 0 0">${mo.map(([k,x])=>`${k} ${x}`).join('　')}</p>`:''}</div>`;
 }
-function chartOn(pts,M,unit,st){
+function chartOn(pts,M,unit,st,diff){
   const c=$('v-rec').querySelector('.chart');if(!c)return;
-  const pick=e=>{const r=e.target.closest('[data-pt]');if(!r)return;ptSel=pts[+r.dataset.pt].id;c.innerHTML=chartHTML(pts,M,unit,st)};
+  const pick=e=>{const r=e.target.closest('[data-pt]');if(!r)return;ptSel=pts[+r.dataset.pt].id;c.innerHTML=chartHTML(pts,M,unit,st);if(diff&&$('dfb'))$('dfb').innerHTML=diff(+r.dataset.pt)};
   c.onclick=pick;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}};
 }
-const detOn=()=>{const d=$('det');if(d)d.ontoggle=()=>{detOpen=d.open}};
+/* 分析は1つずつ折りたたむ。開いたものは次も開いておく */
+const acc=(k,t,b)=>b?`<details class="ac" data-ac="${k}" ${S.ana&&S.ana[k]?'open':''}><summary>${t}</summary><div>${b}</div></details>`:'';
+const accOn=()=>$('v-rec').querySelectorAll('[data-ac]').forEach(d=>d.ontoggle=()=>{S.ana=S.ana||{};if(!!S.ana[d.dataset.ac]===d.open)return;if(d.open)S.ana[d.dataset.ac]=1;else delete S.ana[d.dataset.ac];save()});
+/* 増減の棒：真ん中が0、右が増えた、左が減った */
+function dbars(rows){const m=Math.max(...rows.map(x=>Math.abs(x.d||0)))||1;return'<div class="hb">'+rows.map(x=>`<span class="l">${esc(x.l)}</span><span class="tr z">${x.d==null?'':`<i class="${x.d<0?'n':''}" style="width:${Math.abs(x.d)/m*50}%"></i>`}</span><span class="v">${x.d==null?x.v:sgn(x.d)}</span>`).join('')+'</div>'}
 const statBox=s=>`<div class="stats">${[['平均',s.mean],['中央値',s.med],['最高',s.max],['最低',s.min],['標準偏差',s.sd],['直近3回',s.l3]].map(([k,x])=>`<div><span>${k}</span><b>${f1(x)}</b></div>`).join('')}</div>`;
 function distBox(v,M){if(v.length<3)return'';const bins=Array(10).fill(0);v.forEach(x=>{bins[Math.max(0,Math.min(9,Math.floor((x/M*100)/10)))]++});const mb=Math.max(...bins)||1,f0=bins.findIndex(c=>c>0);
-  return`<h2>点数の分布（得点率10%ごと）</h2>`+hbars(bins.map((c,i)=>({l:`${i*10}〜${i===9?100:i*10+9}%`,w:c/mb*100,v:c+'回'})).filter((x,i)=>i>=f0))}
+  return hbars(bins.map((c,i)=>({l:`${i*10}〜${i===9?100:i*10+9}%`,w:c/mb*100,v:c+'回'})).filter((x,i)=>i>=f0))}
 function hbars(rows,leg){return(leg||'')+'<div class="hb">'+rows.map(x=>`<span class="l">${esc(x.l)}</span><span class="tr"><i style="width:${Math.max(0,Math.min(100,x.w))}%"></i>${x.w2!=null?`<i class="p" style="width:${Math.max(0,Math.min(100,x.w2))}%"></i>`:''}</span><span class="v">${x.v}</span>`).join('')+'</div>'}
 function drawRec(){
   if(recSub&&!activeIn(S.set).includes(recSub))recSub='';
@@ -888,24 +895,21 @@ function drawRec(){
     h+=`<div class="sum"><div class="k"><span>平均</span><b>${f1(s.mean)}<small>${unit}</small></b></div><div><span>最高</span><b>${f1(s.max)}</b></div><div><span>直近</span><b>${f1(s.last)}</b></div><div><span>回数</span><b>${s.n}</b></div></div>`;
     CH=[sc.map((r,i)=>({id:r.id,v:v[i],d:r.date,name:r.name,txt:`<b>${f1(+r.score)}</b><small>/${esc(r.max)}　${f1((+r.score)/(+r.max||100)*100)}%</small>`,more:r.rest!=null?[[r.rest<0?'超過':'余り',mmss(Math.abs(r.rest))]]:[]})),M,unit,s];
     h+=`<div class="chart">${chartHTML(...CH)}</div>`;
-    h+=`<details id="det" ${detOpen?'open':''}><summary>詳細</summary>`;
-    h+=statBox(s)+`<p class="fn" style="margin-top:2px">単位：${rate?'得点率（%）'+(PT?'。満点が記録ごとに違うため':''):'点'}</p>`;
     const LA=L.filter(r=>!r.ex);const pm={};LA.forEach(r=>(r.parts||[]).forEach(p=>{if(p.s==null||p.s===''||!(+p.max>0))return;const o=pm[p.n]||(pm[p.n]={s:0,m:0});o.s+=+p.s;o.m+=+p.max}));
     const pk=Object.keys(pm);
-    if(pk.length)h+=`<h2>大問別の得点率</h2>`+hbars(pk.map(n=>({l:n,w:pm[n].s/pm[n].m*100,v:f1(pm[n].s/pm[n].m*100)+'%'})));
+    const aP=!pk.length?'':hbars(pk.map(n=>({l:n,w:pm[n].s/pm[n].m*100,v:f1(pm[n].s/pm[n].m*100)+'%'})));
     const tm={};LA.forEach(r=>(r.times||[]).forEach(t=>{if(t.sec==null)return;const o=tm[t.n]||(tm[t.n]={s:0,k:0,p:+t.plan||0});o.s+=+t.sec;o.k++}));
     const tk=Object.keys(tm);
-    if(tk.length){const mx=Math.max(...tk.map(n=>Math.max(tm[n].s/tm[n].k,tm[n].p*60)))||1;h+=`<h2>大問別の時間（目標との差の平均）</h2>`+hbars(tk.map(n=>({l:n,w:tm[n].s/tm[n].k/mx*100,w2:tm[n].p*60/mx*100,v:dif(tm[n].s/tm[n].k,tm[n].p)})),`<p class="leg"><i style="background:var(--s1);margin-left:0"></i>実際<i style="background:var(--s2)"></i>予定</p>`)}
+    let aT='';if(tk.length){const mx=Math.max(...tk.map(n=>Math.max(tm[n].s/tm[n].k,tm[n].p*60)))||1;aT=hbars(tk.map(n=>({l:n,w:tm[n].s/tm[n].k/mx*100,w2:tm[n].p*60/mx*100,v:dif(tm[n].s/tm[n].k,tm[n].p)})),`<p class="leg"><i style="background:var(--s1);margin-left:0"></i>実際<i style="background:var(--s2)"></i>予定</p>`)}
     const allSc=all.filter(r=>hasScore(r)&&!r.ex),cs=[...new Set(allSc.map(r=>r.cat||'（なし）'))];
-    if(cs.length>1&&!catF){const vv=c=>{const a=allSc.filter(r=>(r.cat||'（なし）')===c).map(r=>(+r.score)/(+r.max||100)*100);return a.reduce((x,y)=>x+y,0)/a.length};h+=`<h2>教材別の平均得点率</h2>`+hbars(cs.map(c=>({l:c,w:vv(c),v:f1(vv(c))+'%'})))}
-    h+=distBox(v,M);
-    h+='</details>';
+    let aC='';if(cs.length>1&&!catF){const vv=c=>{const a=allSc.filter(r=>(r.cat||'（なし）')===c).map(r=>(+r.score)/(+r.max||100)*100);return a.reduce((x,y)=>x+y,0)/a.length};aC=hbars(cs.map(c=>({l:c,w:vv(c),v:f1(vv(c))+'%'})))}
+    h+='<div class="acs">'+acc('time','大問別の時間',aT)+acc('stat','代表値',statBox(s)+`<p class="fn" style="margin:2px 0 0">単位：${rate?'得点率（%）'+(PT?'。満点が記録ごとに違うため':''):'点'}</p>`)+acc('part','大問別の得点率',aP)+acc('cat','教材別の平均得点率',aC)+acc('dist','点数の分布',distBox(v,M))+'</div>';
   }
   if(!L.length)h+=I.noclk?'<p class="fn">まだ記録がない。</p>':'<p class="fn">まだ記録がない。時計で計測して「記録」を押すと残る。</p>';
   else h+='<div class="ritems">'+[...L].reverse().map(r=>`<div class="rrow"><button class="ck" data-x="${esc(r.id)}" aria-pressed="${!r.ex}" aria-label="分析に入れる"></button><button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(r.name||'（名前なし）')}${r.cat||r.partial||r.rest!=null||gNameOf(r)?`<small>${esc([gNameOf(r),r.cat,r.partial?'途中':'',r.rest!=null?(r.rest<0?'超過 ':'余り ')+mmss(Math.abs(r.rest)):''].filter(Boolean).join('・'))}</small>`:''}</span><b>${hasScore(r)?(PT?esc(r.score)+'<small>/'+esc(r.max)+'</small>':f1((+r.score)/(+r.max||100)*100)+'<small>%</small>'):(r.total?mmss(r.total):'–')}</b></button></div>`).join('')+'</div>';
   h+='<div class="ctl"><button class="btn sm" id="newr">'+(I.noclk?'＋ 点を記録':'＋ 計測せずに記録')+'</button></div>';
   $('v-rec').innerHTML=h;
-  subSelOn();grpBannerOn();detOn();if(CH)chartOn(...CH);
+  subSelOn();grpBannerOn();accOn();if(CH)chartOn(...CH);
   $('v-rec').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const r=recById(b.dataset.x);if(!r)return;r.ex=!r.ex;if(!r.ex)delete r.ex;save();putRec(r);drawRec()});
   $('newr').onclick=()=>{ed=newRec(sid,[]);drawEditor();drawHead()};
   const sv=$('sv');if(sv)sv.onclick=()=>{S.scoreView=PT?'rate':'pt';save();drawRec()};
@@ -947,10 +951,10 @@ function gTotal(g,mode){
   const R=gRecs(g).filter(hasScore),cv=mode&&S.convs.find(c=>c.id===mode);
   if(!cv){const need=activeIn(g.set),have=need.filter(id=>R.some(r=>r.sub===id)),use=R.filter(r=>need.includes(r.sub));
     return{t:use.reduce((a,r)=>a+ +r.score,0),m:use.reduce((a,r)=>a+(+r.max||0),0),k:have.length,n:need.length,conv:{}}}
-  let t=0,m=0,k=0,n=0;const conv={};
+  let t=0,m=0,k=0,n=0;const conv={},cto={};
   cv.items.forEach(it=>{const pk=Math.max(1,+it.pick||1),c=R.filter(r=>it.subs.includes(r.sub)).sort((a,b)=>it.rule==='first'?stOf(a)-stOf(b):rateOf(b)-rateOf(a)).slice(0,pk);
-    c.forEach(r=>{const v=rateOf(r)*(+it.to||0);conv[r.id]=v;t+=v;m+=+it.to||0});k+=c.length;n+=pk});
-  return{t,m,k,n,conv};
+    c.forEach(r=>{const v=rateOf(r)*(+it.to||0);conv[r.id]=v;cto[r.id]=+it.to||0;t+=v;m+=+it.to||0});k+=c.length;n+=pk});
+  return{t,m,k,n,conv,cto};
 }
 function grpBanner(){const c=cands(S.set);return c.length?`<button class="gban" id="gban">セットに入れていない記録があります<small>${c.map(x=>esc(info(x.id).short)).join('・')}</small></button>`:''}
 function grpBannerOn(){const b=$('gban');if(b)b.onclick=()=>{recView='grp';drawRec()}}
@@ -996,19 +1000,29 @@ function drawSum(){
     h+=`<div class="sum"><div class="k"><span>平均</span><b>${f1(st.mean)}<small>${unit}</small></b></div><div><span>最高</span><b>${f1(st.max)}</b></div><div><span>直近</span><b>${f1(st.last)}</b></div><div><span>回数</span><b>${st.n}</b></div></div>`;
     /* 合計に使った記録だけ（換算で使わなかった科目は除く） */
     const used=x=>gRecs(x.g).filter(r=>hasScore(r)&&(mode?x.conv[r.id]!=null:ord.includes(r.sub)));
-    CH=[inc.map((x,i)=>{const u=used(x).sort((a,b)=>rateOf(b)-rateOf(a)),a=u[0],z=u[u.length-1],q=r=>`${esc(sn(r.sub))}<small> ${f1(rateOf(r)*100)}%</small>`;
-      return{id:x.g.id,v:v[i],d:gLast(x.g).date,name:gLabel(x.g),txt:`${mode?'<small>換算 </small>':''}<b>${f1(x.t)}</b><small>/${f1(x.m)}　${f1(x.t/x.m*100)}%</small>`,more:u.length>1?[['科目数',`${x.k}<small>/${x.n}</small>`],['一番高い',q(a)],['一番低い',q(z)]]:[['科目数',`${x.k}<small>/${x.n}</small>`]]}}),M,unit,st];
+    CH=[inc.map((x,i)=>{const u=used(x).sort((a,b)=>rateOf(b)-rateOf(a)),a=u[0],z=u[u.length-1],q=r=>`${esc(sn(r.sub))} ${f1(rateOf(r)*100)}%`;
+      return{id:x.g.id,v:v[i],d:gLast(x.g).date,name:gLabel(x.g),txt:`${mode?'<small>換算 </small>':''}<b>${f1(x.t)}</b><small>/${f1(x.m)}　${f1(x.t/x.m*100)}%</small>`,more:u.length>1?[['最高',q(a)],['最低',q(z)]]:[]}}),M,unit,st,null];
+    /* 選んだ回と1つ前の回の、教科ごとの差 */
+    const pv=(x,r)=>!pt?rateOf(r)*100:mode?x.conv[r.id]:+r.score;
+    const diff=i=>{if(!i)return'<p class="fn" style="margin:0">最初の回なので、比べる前回がない。</p>';const A=inc[i-1],B=inc[i],a={},b={};used(A).forEach(r=>a[r.sub]=pv(A,r));used(B).forEach(r=>b[r.sub]=pv(B,r));
+      const ids=[...new Set([...Object.keys(a),...Object.keys(b)])],both=ids.filter(k=>a[k]!=null&&b[k]!=null).sort((x,y)=>(b[y]-a[y])-(b[x]-a[x])),one=ids.filter(k=>!both.includes(k));
+      return`<p class="fn" style="margin:0 0 6px">${esc(gLabel(A.g))} → ${esc(gLabel(B.g))}　合計 ${sgn(v[i]-v[i-1])}${unit}</p>`+dbars([...both.map(k=>({l:sn(k),d:b[k]-a[k]})),...one.map(k=>({l:sn(k),d:null,v:a[k]==null?'前回なし':'今回なし'}))])+(pt?'':'<p class="fn" style="margin:6px 0 0">教科ごとは得点率の差。</p>')};
+    CH[4]=diff;let si=inc.findIndex(x=>x.g.id===ptSel);if(si<0)si=inc.length-1;
     h+=`<div class="chart">${chartHTML(...CH)}</div>`;
     if(pt&&!allFull)h+='<p class="fn">科目がそろっていない回も点で出している。</p>';
-    const sm={};inc.forEach(x=>used(x).forEach(r=>{const o=sm[r.sub]||(sm[r.sub]={p:0,q:0,k:0});o.p+=mode?x.conv[r.id]:+r.score;o.q+=rateOf(r)*100;o.k++}));
-    h+=`<details id="det" ${detOpen?'open':''}><summary>詳細</summary>`+statBox(st)+`<p class="fn" style="margin-top:2px">単位：${pt?(mode?'換算した点':'点'):'得点率（%）'}</p>`+
-      `<h2>教科別の平均（${pt?(mode?'換算した点':'点'):'得点率'}）</h2>`+hbars(Object.keys(sm).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)).map(id=>{const o=sm[id];return{l:sn(id),w:o.q/o.k,v:pt?f1(o.p/o.k):f1(o.q/o.k)+'%'}}))+distBox(inc.map(x=>x.t/x.m*100),100)+'</details>';
+    const sm={};inc.forEach(x=>used(x).forEach(r=>{const o=sm[r.sub]||(sm[r.sub]={p:0,q:0,k:0,m:0});const g=mode?x.conv[r.id]:+r.score;o.p+=g;o.q+=rateOf(r)*100;o.m+=mode?x.cto[r.id]:(+r.max||100);o.k++}));
+    const ks=Object.keys(sm).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)),ls=ks.map(id=>({id,x:(sm[id].m-sm[id].p)/sm[id].k})).sort((a,b)=>b.x-a.x),lm=ls.length&&ls[0].x||1;
+    h+='<div class="acs">'+acc('diff','前回からの増減',inc.length>1?`<div id="dfb">${diff(si)}</div>`:'')+
+      acc('lost',`落としてる点（${mode?'換算・':''}大きい順）`,`<p class="fn" style="margin:0 0 6px">1回の平均。取れればこの分だけ合計が上がる。</p>`+hbars(ls.map(o=>({l:sn(o.id),w:o.x/lm*100,v:f1(o.x)+'点'}))))+
+      acc('stat','代表値',statBox(st)+`<p class="fn" style="margin:2px 0 0">単位：${pt?(mode?'換算した点':'点'):'得点率（%）'}</p>`)+
+      acc('subj',`教科別の平均（${pt?(mode?'換算した点':'点'):'得点率'}）`,hbars(ks.map(id=>{const o=sm[id];return{l:sn(id),w:o.q/o.k,v:pt?f1(o.p/o.k):f1(o.q/o.k)+'%'}})))+
+      acc('dist','点数の分布',distBox(inc.map(x=>x.t/x.m*100),100))+'</div>';
   }
   h+='<div class="ritems">'+[...T].reverse().map(x=>{
     const L=gRecs(x.g).sort((a,b)=>ord.indexOf(a.sub)-ord.indexOf(b.sub));
     return`<div class="sumc"><div class="sumh"><button class="ck" data-gx="${x.g.id}" aria-pressed="${!x.g.ex}" aria-label="グラフに入れる"></button><button class="gnm" data-gn="${x.g.id}" aria-label="${esc(gLabel(x.g))}の名前を変える"><b>${esc(gLabel(x.g))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/></svg></button><small>${x.g.name?gDate(x.g)+'　':''}${x.k}/${x.n}科目</small><span style="margin-left:auto">${x.m?`<b>${f1(x.t)}</b><small>/${f1(x.m)}</small>　${f1(x.t/x.m*100)}%`:''}</span></div>`+
     `<details class="rt" data-gd="${x.g.id}" ${gOpen.has(x.g.id)?'open':''}><summary>教科ごとの点</summary>`+'<div class="ritems" style="margin-top:2px">'+L.map(r=>{const I=info(r.sub);return`<button class="ritem" data-r="${esc(r.id)}"><span class="d">${esc(md(r.date))}</span><span class="nm">${esc(I?I.short:(r.subName||r.sub))}${x.conv[r.id]!=null?`<small>換算 ${f1(x.conv[r.id])}</small>`:''}</span><b>${hasScore(r)?esc(r.score)+'<small>/'+esc(r.max)+'</small>':'–'}</b></button>`}).join('')+'</div></details></div>'}).join('')+'</div>';
-  $('v-rec').innerHTML=h;subSelOn();grpBannerOn();detOn();if(CH)chartOn(...CH);
+  $('v-rec').innerHTML=h;subSelOn();grpBannerOn();accOn();if(CH)chartOn(...CH);
   $('v-rec').querySelectorAll('[data-gd]').forEach(d=>d.ontoggle=()=>{gOpen[d.open?'add':'delete'](d.dataset.gd)});
   $('sunit').onclick=()=>{S.sumUnit=U==='auto'?'pt':U==='pt'?'rate':'auto';save();drawRec()};
   $('smode').onchange=e=>{const v=e.target.value;if(v==='__new'){cvEd={id:'cv'+Date.now().toString(36),set:S.set,name:'',items:[]};recView='conv';drawRec();return}S.sumMode=v;save();drawRec()};
