@@ -322,8 +322,11 @@ html.land #v-clock.dig .big{font-size:min(130px,calc((100vw - 90px)*.1));overflo
       <button class="di" id="tg-n" role="switch">区切りで通知<span class="sw"></span></button>
       <p class="dh" style="margin:14px 0 4px">画面の向き</p>
       <div class="rotpick" style="margin:0 0 6px" role="group" aria-label="画面の上にする側"><div class="rpin"><svg class="ph" viewBox="0 0 50 90" aria-hidden="true"><rect x="2" y="2" width="46" height="86" rx="9"/><rect class="isl" x="17" y="7" width="16" height="5" rx="2.5"/></svg><button class="rp t" data-rot="0" aria-label="本体の上側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp r" data-rot="90" aria-label="本体の右側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp b" data-rot="180" aria-label="本体の下側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="rp l" data-rot="270" aria-label="本体の左側を上"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div></div>
+      <p class="dh" style="margin:18px 0 4px">記録のグラフの横軸</p>
+      <div class="seg" style="margin:0"><button data-xax="even">等間隔</button><button data-xax="date">日にち間隔</button></div>
       <p class="dh" style="margin:18px 0 0">保存について<button class="info" data-info="saveNote" aria-label="説明" aria-expanded="false">i</button></p>
       <p class="fn" id="saveNote" hidden></p>
+      <p class="fn">バージョン 40</p>
     </section>
     <section id="v-subj" class="pad" hidden></section>
   </main>
@@ -587,6 +590,7 @@ function drawSet(){
   const cr=(osAngle()+(+S.rot||0))%360;document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rot===cr));
   document.querySelectorAll('.rpin').forEach(x=>x.style.transform=`rotate(${-cr}deg)`);
   document.querySelectorAll('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===S.face));
+  document.querySelectorAll('[data-xax]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.xax===(S.xAxis||'even')));
   $('tg-p').setAttribute('aria-checked',S.pon!==false);$('tg-n').setAttribute('aria-checked',S.notif!==false);
   document.querySelectorAll('[data-tg]').forEach(b=>b.setAttribute('aria-checked',S[b.dataset.tg]!==false));
   $('saveNote').textContent=cloud?'記録と設定はアカウントに保存（他の人には見えない）。':'この端末のブラウザに保存中。';
@@ -832,15 +836,23 @@ $('v-subj').addEventListener('change',e=>{
 let ed=null,catF='',recView='',recSub='';/* recSub：時計のない科目を見ているときだけ入る */
 const recsOf=(id,cat)=>S.recs.filter(r=>r.sub===id&&(!cat||r.cat===cat)).sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:(a.ts||0)-(b.ts||0));
 const hasScore=r=>r.score!=null&&r.score!==''&&Number.isFinite(+r.score);
-const allCats=()=>[...new Set(S.recs.map(x=>x.cat).filter(Boolean))];
+const allCats=()=>[...new Set(S.recs.map(x=>x.cat).filter(Boolean).reverse())];
 function stats(v){
   const n=v.length,s=[...v].sort((a,b)=>a-b),mean=v.reduce((a,b)=>a+b,0)/n;
   const med=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2,sd=Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/n);
   const l3=v.slice(-3);return{n,mean,med,max:s[n-1],min:s[0],sd,l3:l3.reduce((a,b)=>a+b,0)/l3.length,last:v[n-1]};
 }
+function xPos(P,w){
+const n=P.length-1,g=Math.min(8,w/n),d=P.map(p=>Date.parse(p.d)),k=d[n]-d[0];
+if(S.xAxis!=='date'||!(k>0)||d.some(isNaN))return P.map((p,i)=>n?i*w/n:w/2);
+const x=d.map(v=>(v-d[0])/k*w);
+for(let i=1;i<=n;i++)x[i]=Math.max(x[i],x[i-1]+g);
+x[n]=w;for(let i=n;i--;)x[i]=Math.min(x[i],x[i+1]-g);
+return x;
+}
 function lineSVG(pts,M,unit,sel,mean){
   const W=320,H=140,l=30,r=10,t=10,b=22,w=W-l-r,h=H-t-b,n=pts.length;
-  const X=i=>l+(n===1?w/2:i*w/(n-1)),Y=v=>t+h-(Math.max(0,Math.min(M,v))/M)*h;
+  const xs=xPos(pts,w),X=i=>l+xs[i],Y=v=>t+h-(Math.max(0,Math.min(M,v))/M)*h;
   let g='';
   for(const q of[0,.5,1]){const y=Y(M*q).toFixed(1);g+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${l-5}" y="${y}" font-size="10" text-anchor="end" dominant-baseline="central" fill="var(--mut)">${Math.round(M*q)}</text>`}
   if(mean!=null&&n>1){const y=Y(mean).toFixed(1);g+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="var(--mut)" stroke-dasharray="3 3"/>`}
@@ -1067,14 +1079,15 @@ function newRec(id,times){
 function storeRec(r){delete r.isNew;const out=clean(r);const i=S.recs.findIndex(x=>x.id===out.id);if(i>=0)S.recs[i]=out;else S.recs.push(out);save();putRec(out)}
 const dif=(sec,plan)=>sec==null||sec===''?'':(sec-plan*60>=0?'+':'')+mmss(sec-plan*60);
 function drawEditor(){
-  const r=ed,cats=allCats();
+  const r=ed,cats=[...new Set([...allCats(),r.cat])].filter(c=>c);
   const nc=!!(info(r.sub)||{}).noclk;
   if(!nc&&(!r.times||!r.times.length))r.times=plan(r.sub).secs.map(x=>({n:x.n,plan:+x.m||0,sec:null}));
   const anyPart=(r.parts||[]).some(p=>p.s!=null&&p.s!=='');
   let h=`<div class="form">
   <div class="row2"><label class="f">名前<input id="fn" value="${esc(r.name)}"></label><label class="f">セット<select id="fg">${grpOpts(r,'なし')}</select></label></div>
   <label class="f" id="fgnw" hidden>セットの名前<input id="fgn" placeholder="${nextGName(info(r.sub)?info(r.sub).set:S.set)}"></label>
-  <div class="row2"><label class="f">日付<input type="date" id="fd" value="${esc(r.date)}"></label><label class="f">教材<input id="fc" list="catl" value="${esc(r.cat)}" placeholder="なし"><datalist id="catl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label></div>
+  <div class="row2"><label class="f">日付<input type="date" id="fd" value="${esc(r.date)}"></label><label class="f">教材<select id="fc"><option value="">なし</option>${cats.map(c=>`<option ${c===r.cat?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">＋ 新しい教材を作る</option></select></label></div>
+  <label class="f" id="fcnw" hidden>教材の名前<input id="fcn"></label>
   ${realBox(r.real)}
   <div class="row2"><label class="f">点数<input id="fs" type="number" inputmode="decimal" value="${hasScore(r)?esc(r.score):''}"></label><label class="f">満点<input id="fm" type="number" inputmode="decimal" value="${esc(r.max)}"></label></div>
   <details ${anyPart?'open':''}><summary>大問別の点</summary><table><tbody>${(r.parts||[]).map((p,i)=>`<tr><td class="mid">${esc(p.n)}</td><td><input class="num" data-ps="${i}" type="number" inputmode="decimal" value="${p.s!=null?esc(p.s):''}" aria-label="${esc(p.n)}の点"></td><td class="mid">${p.max!=null?'/ '+esc(p.max):''}</td></tr>`).join('')}</tbody></table></details>
@@ -1088,7 +1101,7 @@ function drawEditor(){
   q('[data-ts]').forEach(x=>x.oninput=()=>{const t=r.times[+x.dataset.ts];$('td-'+x.dataset.ts).textContent=x.value!==''?dif(Math.round(+x.value*60),t.plan):''});
   q('[data-ps]').forEach(x=>x.oninput=()=>{const s=sumParts();$('fs').placeholder=s!=null?String(s):''});
   const sync=()=>{
-    r.date=$('fd').value||today();r.cat=$('fc').value.trim();r.name=$('fn').value.trim()||autoName(r.sub);
+    r.date=$('fd').value||today();r.cat=$($('fc').value==='__new'?'fcn':'fc').value.trim();r.name=$('fn').value.trim()||autoName(r.sub);
     const sv=$('fs').value;r.score=sv!==''?+sv:sumParts();r.max=+$('fm').value||100;
     q('[data-ps]').forEach(x=>{r.parts[+x.dataset.ps].s=x.value!==''?+x.value:null});
     q('[data-ts]').forEach(x=>{r.times[+x.dataset.ts].sec=x.value!==''?Math.round(+x.value*60):null});
@@ -1101,6 +1114,7 @@ function drawEditor(){
   if($('fresume')){const go=()=>{const z=r.resume;S.runs[r.sub]={acc:z.acc,t0:null,laps:[...(z.laps||[])],stamps:[...(z.stamps||[])],skip:z.skip||0,from:z.from||0,recId:r.id,real:clean(z.real||r.real||[])};const I=info(r.sub);S.set=I.set;S.sel=r.sub;S.sels[S.set]=r.sub;ed=null;save();setTab('clock');toast('続きから。再開で始まる')};
     const cur=runOf(r.sub);if(runningId()&&runningId()!==r.sub)$('fresume').onclick=()=>toast('ほかの科目を計測中');else if(cur&&(cur.acc>0||cur.t0)&&cur.recId!==r.id)arm($('fresume'),'もう一度押すと、今の途中の計測を置き換える',go);else $('fresume').onclick=go}
   if($('fdel'))arm($('fdel'),'もう一度押すと削除',()=>{S.recs=S.recs.filter(x=>x.id!==r.id);unGroup(r.id);delRec(r.id);save();ed=null;drawRec();toast('削除した')});
+  $('fc').onchange=()=>{$('fcnw').hidden=$('fc').value!=='__new'};
   $('fg').onchange=()=>{$('fgnw').hidden=$('fg').value!=='__new'};
   $('fsave').onclick=()=>{sync();storeRec(r);setGroup(r,$('fg').value,$('fgn').value.trim());ed=null;drawRec();toast('保存した')};
 }
@@ -1237,6 +1251,7 @@ function osTurned(){setTimeout(()=>{const a=osAngle();if(a!==lastOs){lastOs=a;if
 addEventListener('resize',orient);addEventListener('orientationchange',osTurned);if(screen.orientation)screen.orientation.addEventListener('change',osTurned);orient();
 document.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{S.rot=(+b.dataset.rot-osAngle()+360)%360;save();orient();drawSet()});
 document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{S.face=b.dataset.face;save();drawSet();redial()});
+document.querySelectorAll('[data-xax]').forEach(b=>b.onclick=()=>{S.xAxis=b.dataset.xax;save();drawSet()});
 document.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg;S[k]=S[k]===false;if(k==='notif'&&S.notif){audioOn();ping(false)}save();drawSet();redial()});
 $('tg-p').onclick=()=>{S.pon=S.pon===false;save();drawSet()};
 $('tg-n').onclick=()=>{S.notif=S.notif===false;if(S.notif){audioOn();ping(false)}save();drawSet()};
